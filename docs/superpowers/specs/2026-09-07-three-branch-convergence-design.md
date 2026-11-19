@@ -201,3 +201,23 @@ flowchart LR
 | 容器并行导致 ARM64/OOM 不稳定                 | 按 broker 分批串行执行；保留已有内存和 readiness 策略。                              |
 | 3.0.x 尚未成功 deploy                         | 7.2.x 本地结构验证可继续，远程消费/CI 完成状态保持阻塞，直到上游 deploy 有成功证据。 |
 | 私服凭据泄漏                                  | workflow 不打印 settings；另行轮换本地 remote URL 中暴露过的 Codeup 凭据。           |
+
+## Sa-Token P1 装配验收（Javalin）
+
+当前 JDK 21 维护线复用 Ddd4j 3.0.x 的 Sa-Token 1.46.0 安全配置。应用可选启用
+会话配置，提供 Redis DAO 与 `SubjectDataProvider`，并可显式提供原生 `StpInterface`。
+真实 HTTP 请求中的原生角色和权限检查使用桥接后的授权数据。凭证缺失、无效、
+注销和失效会话上的续期返回 HTTP 401，角色或权限不足返回 HTTP 403。
+错误响应使用 Ddd4j `R` 格式，401 响应不包含原始令牌。
+
+用真实 Redis 验证 JWT Simple 登录、账号体系隔离、Token 映射、Account-Session、
+Token-Session 和 Last-Active。显式续期返回同一 Token 并延长四个键的 TTL，
+注销清理对应键，旧 Token 随后无法鉴权和续期。
+
+通过 `Ddd4jJavalinApplication.run` 的 Guice 扩展模块参数传入
+`Ddd4jSaTokenJavalinModule`。自行创建 Javalin 的应用在配置回调中调用
+`Ddd4jSaTokenJavalinModule.install(config, injector)`。绑定
+`SaTokenSecurityProperties` 即启用 Ddd4j 会话配置，其他原生选项可用
+`SaTokenConfig` 绑定。Jetty 的请求分派在处理前设置上下文，并在处理后清理。
+路由内的鉴权调用使用 `StpUtil.checkLogin`、`checkRole` 或 `checkPermission`。
+Javalin 应用自行创建的异步任务不继承 Servlet 线程上的 Sa-Token 上下文。

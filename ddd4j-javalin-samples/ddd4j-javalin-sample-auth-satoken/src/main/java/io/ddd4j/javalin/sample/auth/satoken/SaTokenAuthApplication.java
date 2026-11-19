@@ -37,8 +37,7 @@ public class SaTokenAuthApplication {
         );
 
         // 2. 启动 Javalin，用编程式 API 注册路由
-        Javalin app = Javalin.create();
-        Ddd4jSaTokenJavalinModule.registerExceptionHandler(app);
+        Javalin app = Javalin.create(config -> Ddd4jSaTokenJavalinModule.install(config, injector));
         AuthController controller = injector.getInstance(AuthController.class);
         controller.register(app);
         app.start(8080);

@@ -1,6 +1,7 @@
 package io.ddd4j.javalin.web;
 
 import com.google.inject.AbstractModule;
+import com.google.inject.multibindings.Multibinder;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import io.ddd4j.cache.CacheKit;
@@ -98,6 +99,7 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
 
     @Override
     protected void configure() {
+        Multibinder.newSetBinder(binder(), JavalinConfigCustomizer.class);
         if (!properties.isEnabled()) {
             log.info("ddd4j.web.javalin.enabled=false; Javalin web layer will not be installed");
             return;

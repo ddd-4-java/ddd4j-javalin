@@ -1,8 +1,9 @@
 package io.ddd4j.javalin.validation;
 
-import io.ddd4j.extension.validation.FileValidationPolicy;
-import io.ddd4j.extension.validation.FileValidationResult;
-import io.ddd4j.extension.validation.FileValidationService;
+import io.github.easy4j.validation.file.DefaultUploadFile;
+import io.github.easy4j.validation.file.FileValidationPolicy;
+import io.github.easy4j.validation.file.FileValidationResult;
+import io.github.easy4j.validation.file.FileValidationService;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.UploadedFile;
 
@@ -36,10 +37,12 @@ public final class JavalinFileValidator {
      */
     public UploadedFile validate(UploadedFile uploadedFile, FileValidationPolicy policy) {
         FileValidationResult result = validationService.validate(
-                Objects.isNull(uploadedFile) ? null : new JavalinUploadedFileAdapter(uploadedFile), policy);
-        if (!result.valid()) {
+                Objects.isNull(uploadedFile) ? null : new DefaultUploadFile(
+                        null, uploadedFile.filename(), uploadedFile.contentType(), uploadedFile.size(),
+                        uploadedFile::content), policy);
+        if (!result.isValid()) {
             throw new BadRequestResponse("上传文件校验失败",
-                    Map.of("code", result.failure().name()));
+                    Map.of("code", result.getFailure().name()));
         }
         return uploadedFile;
     }

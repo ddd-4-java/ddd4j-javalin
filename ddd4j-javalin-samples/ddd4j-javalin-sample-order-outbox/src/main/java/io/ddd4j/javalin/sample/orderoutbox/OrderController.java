@@ -87,13 +87,7 @@ public class OrderController {
         ctx.json(R.ok(applicationService.find(ctx.pathParam("orderId"))));
     }
 
-    /**
-     * 创建订单请求体。
-     *
-     * @param orderNo 订单号
-     * @param buyerId 买家 ID
-     * @param buyerName 买家名称
-     */
+    /** 创建订单请求体。 */
     public final static class CreateOrderRequest {
 
         private static final long serialVersionUID = 0L;
@@ -104,6 +98,13 @@ public class OrderController {
 
         private final String buyerName;
 
+        /**
+         * 根据 JSON 请求参数构造创建订单请求。
+         *
+         * @param orderNo 订单号
+         * @param buyerId 买家 ID
+         * @param buyerName 买家名称
+         */
         @JsonCreator()
         public CreateOrderRequest(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
             this.orderNo = orderNo;
@@ -111,16 +112,31 @@ public class OrderController {
             this.buyerName = buyerName;
         }
 
+        /**
+         * 返回订单号。
+         *
+         * @return 订单号
+         */
         @JsonProperty("orderNo")
         public String orderNo() {
             return orderNo;
         }
 
+        /**
+         * 返回买家 ID。
+         *
+         * @return 买家 ID
+         */
         @JsonProperty("buyerId")
         public String buyerId() {
             return buyerId;
         }
 
+        /**
+         * 返回买家名称。
+         *
+         * @return 买家名称
+         */
         @JsonProperty("buyerName")
         public String buyerName() {
             return buyerName;
@@ -153,14 +169,7 @@ public class OrderController {
         }
     }
 
-    /**
-     * 添加订单行请求体。
-     *
-     * @param goodsId 商品 ID
-     * @param goodsName 商品名称
-     * @param quantity 数量
-     * @param unitPrice 单价
-     */
+    /** 添加订单行请求体。 */
     public final static class AddOrderLineRequest {
 
         private static final long serialVersionUID = 0L;
@@ -173,6 +182,14 @@ public class OrderController {
 
         private final BigDecimal unitPrice;
 
+        /**
+         * 根据 JSON 请求参数构造添加订单行请求。
+         *
+         * @param goodsId 商品 ID
+         * @param goodsName 商品名称
+         * @param quantity 购买数量
+         * @param unitPrice 商品单价
+         */
         @JsonCreator()
         public AddOrderLineRequest(@JsonProperty("goodsId") String goodsId, @JsonProperty("goodsName") String goodsName, @JsonProperty("quantity") int quantity, @JsonProperty("unitPrice") BigDecimal unitPrice) {
             this.goodsId = goodsId;
@@ -181,21 +198,41 @@ public class OrderController {
             this.unitPrice = unitPrice;
         }
 
+        /**
+         * 返回商品 ID。
+         *
+         * @return 商品 ID
+         */
         @JsonProperty("goodsId")
         public String goodsId() {
             return goodsId;
         }
 
+        /**
+         * 返回商品名称。
+         *
+         * @return 商品名称
+         */
         @JsonProperty("goodsName")
         public String goodsName() {
             return goodsName;
         }
 
+        /**
+         * 返回购买数量。
+         *
+         * @return 购买数量
+         */
         @JsonProperty("quantity")
         public int quantity() {
             return quantity;
         }
 
+        /**
+         * 返回商品单价。
+         *
+         * @return 商品单价
+         */
         @JsonProperty("unitPrice")
         public BigDecimal unitPrice() {
             return unitPrice;

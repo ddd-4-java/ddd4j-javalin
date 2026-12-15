@@ -15,9 +15,8 @@ import org.apache.shiro.authz.UnauthorizedException;
  * <ol>
  *   <li><b>SubjectProvider 注册</b>：绑定 {@link ShiroSubjectProvider} 到 {@link SubjectProvider}
  *       （对标 Spring 的 {@code @Bean SubjectProvider shiroSubjectProvider()}）</li>
- *   <li><b>SubjectKit 写回</b>：Injector 创建即把 SubjectProvider 写回 {@link io.ddd4j.core.util.SubjectKit} 静态注册中心，
- *       保证 {@code SubjectKit.getSubject()} 全局可用（对标 Spring 的 {@code SubjectRegistrar}
- *       BeanPostProcessor，但用 eager 注册替代）</li>
+ *   <li><b>主体生命周期</b>：由 Guice 运行时注册并在关闭时撤销提供器，
+ *       独立安装本模块时通过 {@link io.ddd4j.core.util.SubjectKit} 静态回退获取主体。</li>
  *   <li><b>异常处理器</b>：{@link #registerExceptionHandler(Javalin)} 注册 Javalin 异常处理器，
  *       统一 Shiro 异常响应（对标 Spring 的 {@code @ControllerAdvice ShiroExceptionHandler}）</li>
  * </ol>
@@ -25,10 +24,9 @@ import org.apache.shiro.authz.UnauthorizedException;
  * <h2>使用方式</h2>
  * <pre>{@code
  * Injector injector = Guice.createInjector(
- *     new Ddd4jGuiceModule(),                // 核心基础设施
  *     new Ddd4jShiroJavalinModule()          // Shiro 鉴权
  * );
- * // Injector 创建后 SubjectKit 立即可用：
+ * // 由请求过滤器绑定 Shiro SecurityManager 与当前会话后再读取主体。
  * Subject subject = SubjectKit.getSubject();
  * // 注册 Javalin 异常处理器（统一 401/403 响应）：
  * Javalin app = Javalin.create();
@@ -71,7 +69,7 @@ public class Ddd4jShiroJavalinModule extends AbstractAuthJavalinModule {
 
     /**
      * SubjectProvider 工厂钩子：提供 Shiro 适配的 {@link ShiroSubjectProvider}，
-     * 由基类负责 eager 单例绑定 + SubjectKit 写回。
+     * 由基类负责单例绑定与独立运行时的注册。
      */
     @Override
     protected SubjectProvider subjectProvider() {

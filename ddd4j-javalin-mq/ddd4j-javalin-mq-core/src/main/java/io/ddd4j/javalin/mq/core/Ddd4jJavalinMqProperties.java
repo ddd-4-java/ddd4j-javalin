@@ -10,6 +10,10 @@ import lombok.Setter;
 @Setter
 public class Ddd4jJavalinMqProperties {
 
+    /** 使用默认的消息开关和扫描配置创建实例。 */
+    public Ddd4jJavalinMqProperties() {
+    }
+
     private Role role = Role.BOTH;
     private boolean requireListeners = true;
     /**

@@ -1,6 +1,6 @@
 package io.ddd4j.javalin.data.mybatis;
 
-import io.ddd4j.guice.Ddd4jMybatisGuiceModule;
+import io.ddd4j.guice.module.GuiceMybatisModule;
 import com.google.inject.multibindings.Multibinder;
 import io.ddd4j.javalin.core.lifecycle.JavalinLifecycleParticipant;
 
@@ -35,7 +35,7 @@ import javax.sql.DataSource;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 @Deprecated
-public class Ddd4jMybatisJavalinModule extends Ddd4jMybatisGuiceModule {
+public class Ddd4jMybatisJavalinModule extends GuiceMybatisModule {
 
     /**
      * 使用业务方提供的数据源创建 MyBatis 装配模块。

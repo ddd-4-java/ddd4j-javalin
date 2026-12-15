@@ -6,7 +6,7 @@ import com.google.inject.Key;
 import com.google.inject.Module;
 import com.google.inject.TypeLiteral;
 import com.google.inject.util.Modules;
-import io.ddd4j.guice.DddAnnotationModule;
+import io.ddd4j.guice.module.GuiceAnnotationModule;
 import io.ddd4j.javalin.core.Ddd4jCoreGuiceModule;
 import io.ddd4j.javalin.core.lifecycle.Ddd4jJavalinRuntime;
 import io.ddd4j.web.javalin.Ddd4jJavalinWeb;
@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>The {@code run} method wires:
  * <ol>
- *   <li>{@link Ddd4jCoreGuiceModule} + {@link DddAnnotationModule} (base SPI + DDD annotation
+ *   <li>{@link Ddd4jCoreGuiceModule} + {@link GuiceAnnotationModule} (base SPI + DDD annotation
  *       scanning over the supplied base packages)</li>
  *   <li>{@link Ddd4jJavalinAutoConfiguration} (web layer assembly)</li>
  *   <li>Any additional {@link Module}s passed by the caller (auth, data, mq, …)</li>
@@ -51,7 +51,7 @@ public final class Ddd4jJavalinApplication {
 
     /**
      * Build the Guice injector and start Javalin. The base packages are scanned by
-     * {@link DddAnnotationModule} for DDD-annotated types.
+     * {@link GuiceAnnotationModule} for DDD-annotated types.
      *
      * @param args         standard CLI args (first may be a port override).
      * @param basePackages packages to scan for {@code @DomainService}, {@code @DomainRepository},
@@ -160,7 +160,7 @@ public final class Ddd4jJavalinApplication {
         java.util.List<Module> head = new java.util.ArrayList<>();
         head.add(Ddd4jCoreGuiceModule.defaults(basePackages));
         if (StrKit.isNotBlank(basePackages)) {
-            head.add(new DddAnnotationModule(basePackages));
+            head.add(new GuiceAnnotationModule(basePackages));
         }
         head.add(web);
         Module defaults = Modules.combine(head);

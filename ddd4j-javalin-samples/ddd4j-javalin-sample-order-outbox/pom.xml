@@ -10,40 +10,24 @@
 
     <artifactId>ddd4j-javalin-sample-order-outbox</artifactId>
     <description>
-        ddd4j-javalin Order Outbox 示例：共享 Order 业务内核（domain/application/jdbc/testkit）
+        ddd4j-javalin Order Outbox 示例：共享 Order 业务内核（domain/application/jdbc/local）
         + Guice 组装（内存适配器默认装配 / PostgreSQL 事务 Outbox 装配）+ Javalin 路由 +
         周期性 Outbox 调度。对标 ddd4j-boot 的 ddd4j-boot-sample-order（PostgreSQL + Redis + Kafka Outbox）。
     </description>
 
     <dependencies>
-        <!-- 共享 Order 业务内核（框架无关，ddd4j 核心库） -->
+        <!-- 上游同名 SNAPSHOT 已切换为商品交易模型，仅本示例使用固定的旧版订单源码。 -->
         <dependency>
             <groupId>io.ddd4j</groupId>
-            <artifactId>ddd4j-sample-order-domain</artifactId>
+            <artifactId>ddd4j-mq-core</artifactId>
             <version>${ddd4j.version}</version>
         </dependency>
         <dependency>
-            <groupId>io.ddd4j</groupId>
-            <artifactId>ddd4j-sample-order-application</artifactId>
-            <version>${ddd4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.ddd4j</groupId>
-            <artifactId>ddd4j-sample-order-jdbc</artifactId>
-            <version>${ddd4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.ddd4j</groupId>
-            <artifactId>ddd4j-sample-order-local</artifactId>
-            <version>${ddd4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.ddd4j</groupId>
-            <artifactId>ddd4j-sample-order-testkit</artifactId>
-            <version>${ddd4j.version}</version>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
 
-        <!-- ddd4j-javalin 6.3.x 启动入口 + Guice 运行时 -->
+        <!-- Javalin 启动入口与 Guice 运行时 -->
         <dependency>
             <groupId>io.ddd4j.javalin</groupId>
             <artifactId>ddd4j-javalin-web</artifactId>
@@ -94,7 +78,46 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource><directory>${project.build.directory}/order-sources/resources</directory></resource>
+        </resources>
         <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.3</version>
+                <executions>
+                    <execution>
+                        <id>prepare-shared-order</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>exec</goal></goals>
+                        <configuration>
+                            <executable>python3</executable>
+                            <arguments>
+                                <argument>-B</argument>
+                                <argument>${project.basedir}/prepare_sources.py</argument>
+                                <argument>--offline=${settings.offline}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <id>add-shared-order</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration>
+                            <sources><source>${project.build.directory}/order-sources/java</source></sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- 单测：跑非 IT 测试，IT 交给 failsafe -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

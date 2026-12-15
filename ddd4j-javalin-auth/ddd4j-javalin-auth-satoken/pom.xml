@@ -45,6 +45,7 @@
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-jakarta-servlet</artifactId>
+            <version>${sa-token.version}</version>
         </dependency>
         <!-- Javalin -->
         <dependency>
@@ -68,12 +69,18 @@
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-redisson</artifactId>
+            <version>${sa-token.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-jackson</artifactId>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.ddd4j.javalin</groupId>
+            <artifactId>ddd4j-javalin-data-datascope</artifactId>
+            <version>${revision}</version>
         </dependency>
     </dependencies>
 

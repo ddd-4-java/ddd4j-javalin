@@ -87,21 +87,7 @@ final class MqContextPropagator {
      * 默认 registry 容量上限：10000 条。
      */
     static final int DEFAULT_MAX_SNAPSHOTS = 10000;
-    /**
-     * 类级缓存：避免 {@link #registry()} 中 BaseContext.get → inject 的 check-then-act 竞态。
-     * volatile 保证跨线程可见性；首次初始化后所有线程直接读缓存，不再进入竞态分支。
-     */
-    private static volatile Map<String, TimedSnapshot> cachedRegistry;
-
     private MqContextPropagator() {
-    }
-
-    /**
-     * 清除类级缓存。用于测试隔离——当 BaseContext 被重置后调用，避免缓存持有过期引用。
-     * 生产环境无需调用。
-     */
-    static void clearCache() {
-        cachedRegistry = null;
     }
 
     /**
@@ -148,21 +134,18 @@ final class MqContextPropagator {
             return null;
         }
         Map<String, TimedSnapshot> registry = registry();
-        TimedSnapshot timed = registry.get(event.getMsgId());
+        TimedSnapshot timed = registry.remove(event.getMsgId());
         if (Objects.isNull(timed)) {
             return null;
         }
         long ttl = snapshotTtlMillis();
         if (timed.isExpired(ttl)) {
             // 过期：拒绝使用并清理，避免 broker 永久不消费时累积
-            registry.remove(event.getMsgId());
             if (log.isDebugEnabled()) {
                 log.debug("Discarded expired snapshot for MQ msgId [{}] (age > {} ms)", event.getMsgId(), ttl);
             }
             return null;
         }
-        // 真正消费成功后再 remove（防止 requeue 重投时丢失）
-        registry.remove(event.getMsgId());
         if (log.isDebugEnabled()) {
             log.debug("Restored ThreadContext snapshot for MQ msgId [{}], keys={}",
                     event.getMsgId(), timed.resources.keySet());
@@ -191,8 +174,7 @@ final class MqContextPropagator {
         long ttl = snapshotTtlMillis();
         int removed = 0;
         for (Map.Entry<String, TimedSnapshot> entry : registry.entrySet()) {
-            if (entry.getValue().isExpired(ttl)) {
-                registry.remove(entry.getKey());
+            if (entry.getValue().isExpired(ttl) && registry.remove(entry.getKey(), entry.getValue())) {
                 removed++;
             }
         }
@@ -256,24 +238,18 @@ final class MqContextPropagator {
     }
 
     private static Map<String, TimedSnapshot> registry() {
-        Map<String, TimedSnapshot> result = cachedRegistry;
-        if (result != null) {
-            return result;
+        // BaseContext 是唯一所有者。宿主关闭或重建后不得再使用上一轮的租户快照。
+        Map<String, TimedSnapshot> registry = BaseContext.get(SNAPSHOT_REGISTRY_KEY);
+        if (Objects.nonNull(registry)) {
+            return registry;
         }
         synchronized (MqContextPropagator.class) {
-            result = cachedRegistry;
-            if (result != null) {
-                return result;
+            registry = BaseContext.get(SNAPSHOT_REGISTRY_KEY);
+            if (Objects.isNull(registry)) {
+                registry = new ConcurrentHashMap<>();
+                BaseContext.inject(SNAPSHOT_REGISTRY_KEY, registry);
             }
-            Map<String, TimedSnapshot> existing = BaseContext.get(SNAPSHOT_REGISTRY_KEY);
-            if (existing != null) {
-                cachedRegistry = existing;
-                return existing;
-            }
-            Map<String, TimedSnapshot> created = new ConcurrentHashMap<>();
-            BaseContext.inject(SNAPSHOT_REGISTRY_KEY, created);
-            cachedRegistry = created;
-            return created;
+            return registry;
         }
     }
 

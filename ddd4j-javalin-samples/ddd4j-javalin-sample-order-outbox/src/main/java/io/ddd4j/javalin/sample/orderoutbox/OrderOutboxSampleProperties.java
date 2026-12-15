@@ -12,6 +12,10 @@ import lombok.Data;
 @Data
 public class OrderOutboxSampleProperties {
 
+    /** 创建采用默认调度周期与批量大小的 Outbox 配置。 */
+    public OrderOutboxSampleProperties() {
+    }
+
     /**
      * 基础设施选择：in-memory（默认）或 postgres。
      */

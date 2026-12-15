@@ -21,7 +21,6 @@
         <spotbugs.version>4.8.6.6</spotbugs.version>
         <dependency-check.version>10.0.4</dependency-check.version>
         <!-- Release profile plugin versions (override parent for newer releases) -->
-        <maven-javadoc-plugin.version>3.11.2</maven-javadoc-plugin.version>
         <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
         <gpg.skip>true</gpg.skip>
         <!-- Default empty argLine so JaCoCo prepare-agent can inject its agent arg -->

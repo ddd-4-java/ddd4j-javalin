@@ -54,7 +54,9 @@ class OrderOutboxPostgresIT extends JavalinTestFixture {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @SuppressWarnings("resource")
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer();
+    // 本套用例会写入或清理表，其他维护线并行构建时必须使用独立数据库。
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer()
+            .withReuse(false).withUrlParam("connectTimeout", "5").withUrlParam("socketTimeout", "15");
 
     private static final AtomicBoolean SCHEMA_READY = new AtomicBoolean();
 
@@ -253,5 +255,57 @@ class OrderOutboxPostgresIT extends JavalinTestFixture {
         assertThat(retried.published()).isEqualTo(1);
         assertThat(outboxStatus(dataSource, "retry-message")).isEqualTo("PUBLISHED");
         assertThat(outboxAttempts(dataSource, "retry-message")).isEqualTo(2);
+    }
+
+    @Test
+    void shouldDeliverPendingOutboxThroughSchedulerPolling() throws Exception {
+        String runId = java.util.UUID.randomUUID().toString();
+        String orderNo = "ORDER-POLL-" + runId;
+        // 1. HTTP 创建订单 + 添加行：订单、Outbox（PENDING）与读模型仍在同一事务落库
+        HttpResponse<String> create = http(HttpRequest.newBuilder(url("/api/orders"))
+                .header("Content-Type", "application/json")
+                .header("Authorization", OrderOutboxTestSupport.AUTHORIZATION)
+                .header("Idempotency-Key", "create-order-" + runId)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"orderNo\":\"" + orderNo + "\",\"buyerId\":\"buyer-1\",\"buyerName\":\"Alice\"}"))
+                .build());
+        assertThat(create.statusCode()).withFailMessage(create.body()).isEqualTo(200);
+        String orderId = JSON.readTree(create.body()).path("data").path("id").asText();
+        HttpResponse<String> line = http(HttpRequest.newBuilder(url("/api/orders/" + orderId + "/lines"))
+                .header("Content-Type", "application/json")
+                .header("Authorization", OrderOutboxTestSupport.AUTHORIZATION)
+                .header("Idempotency-Key", "add-order-line-" + runId)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"goodsId\":\"goods-1\",\"goodsName\":\"DDD Book\",\"quantity\":2,\"unitPrice\":59.90}"))
+                .build());
+        assertThat(line.statusCode()).isEqualTo(200);
+
+        DataSource dataSource = injector.getInstance(DataSource.class);
+        // 轮询前置：两条集成事件均为 PENDING，尚无任何人手动触发发布
+        assertThat(countOutboxStatus(dataSource, "PENDING")).isEqualTo(2);
+
+        // 2. 启动周期调度器（默认 5 秒一轮），验证"无人手动触发"时的自主投递闭环
+        OrderOutboxScheduler scheduler = injector.getInstance(OrderOutboxScheduler.class);
+        scheduler.start();
+        try {
+            // 等待调度器自行轮询并投递（上限 30 秒，远大于默认 5 秒间隔）
+            long deadline = System.currentTimeMillis() + 30_000L;
+            while (System.currentTimeMillis() < deadline && countOutboxStatus(dataSource, "PENDING") > 0) {
+                Thread.sleep(200L);
+            }
+            // 3. 断言闭环：Outbox 全部 PUBLISHED，事件已进入录制发布器
+            assertThat(countOutboxStatus(dataSource, "PENDING")).isZero();
+            assertThat(countOutboxStatus(dataSource, "PUBLISHED")).isEqualTo(2);
+            RecordingIntegrationEventPublisher recording =
+                    injector.getInstance(RecordingIntegrationEventPublisher.class);
+            assertThat(recording.published()).hasSize(2)
+                    .extracting(OutboxMessage::eventType)
+                    .containsExactlyInAnyOrder(
+                            "io.ddd4j.sample.order.domain.event.OrderCreatedEvent",
+                            "io.ddd4j.sample.order.domain.event.OrderLineAddedEvent");
+        } finally {
+            // 无论断言成败都停止调度器，避免后台线程干扰后续用例与 TRUNCATE 清库
+            scheduler.stop();
+        }
     }
 }

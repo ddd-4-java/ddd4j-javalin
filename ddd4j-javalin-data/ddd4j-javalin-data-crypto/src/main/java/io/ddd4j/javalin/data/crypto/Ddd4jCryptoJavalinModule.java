@@ -1,6 +1,6 @@
 package io.ddd4j.javalin.data.crypto;
 
-import io.ddd4j.guice.Ddd4jCryptoGuiceModule;
+import io.ddd4j.guice.module.GuiceCryptoModule;
 
 /**
  * ddd4j-javalin 加解密 Guice Module。
@@ -11,7 +11,7 @@ import io.ddd4j.guice.Ddd4jCryptoGuiceModule;
  * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
  */
 @Deprecated
-public class Ddd4jCryptoJavalinModule extends Ddd4jCryptoGuiceModule {
+public class Ddd4jCryptoJavalinModule extends GuiceCryptoModule {
 
     /**
      * 构造加解密装配模块，沿用上游默认策略绑定。

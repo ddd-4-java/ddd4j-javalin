@@ -23,7 +23,7 @@ import java.util.Objects;
  *       未覆盖的 SPI）</li>
  * </ol>
  *
- * <p>注意：安装 {@link Ddd4jCoreGuiceModule}（内部 install {@code Ddd4jGuiceModule}）时，
+ * <p>注意：安装 {@link Ddd4jCoreGuiceModule}（内部 install {@code GuiceDddModule}）时，
  * {@code Ddd4jGuiceRuntime} eager singleton 已自动完成 GuiceContext 注册与 4 个核心 SPI
  * （DomainEventPublisher / SubjectProvider / I18nProvider / CommandBus）注册；本类用于
  * 「手工/选择性装配」场景，或按开关补充投影 SPI 注册。

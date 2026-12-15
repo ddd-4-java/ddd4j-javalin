@@ -32,7 +32,7 @@ public class Ddd4jCoreProperties {
      * Whether the {@code DomainEventPublisher} SPI binding is declared by
      * {@link Ddd4jCoreGuiceModule}. Default {@code true}.
      *
-     * <p>Note: the upstream {@code Ddd4jGuiceModule} always provides a base
+     * <p>Note: the upstream {@code GuiceDddModule} always provides a base
      * {@code DomainEventPublisher} binding; disabling this flag only skips the explicit
      * declaration in the core assembly (the base binding remains active).
      */

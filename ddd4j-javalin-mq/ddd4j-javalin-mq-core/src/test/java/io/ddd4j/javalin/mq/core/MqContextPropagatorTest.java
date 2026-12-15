@@ -28,10 +28,29 @@ class MqContextPropagatorTest {
      */
     static final String CAPTURABLE_KEY = MqContextPropagatorTest.class.getName() + ".capturable";
 
+    private static MQEvent newEvent(String msgId) {
+        MQEvent event = new MQEvent();
+        event.setTopic("orders.test");
+        event.setMsgId(msgId);
+        return event;
+    }
+
     @AfterEach
     void cleanup() {
         BaseContext.remove(MqContextPropagator.SNAPSHOT_REGISTRY_KEY);
         ThreadContext.clear();
+    }
+
+    @Test
+    void shouldNotExposeSnapshotsFromAPreviousRuntime() {
+        ThreadContext.put(CAPTURABLE_KEY, "first-runtime");
+        MQEvent previous = newEvent("previous");
+        MqContextPropagator.capture(previous);
+        BaseContext.remove(MqContextPropagator.SNAPSHOT_REGISTRY_KEY);
+        ThreadContext.clear();
+
+        assertThat(MqContextPropagator.restore(previous)).isNull();
+        assertThat((String) ThreadContext.get(CAPTURABLE_KEY)).isNull();
     }
 
     @Test
@@ -246,13 +265,6 @@ class MqContextPropagatorTest {
             BaseContext.remove(MqContextPropagator.SNAPSHOT_TTL_MILLIS_KEY);
             ThreadContext.clear();
         }
-    }
-
-    private static MQEvent newEvent(String msgId) {
-        MQEvent event = new MQEvent();
-        event.setTopic("orders.test");
-        event.setMsgId(msgId);
-        return event;
     }
 
     interface CapturableBeanInterface {

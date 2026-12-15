@@ -1,8 +1,8 @@
 package io.ddd4j.javalin.web;
 
 import com.google.inject.Guice;
-import io.ddd4j.cache.subject.InMemorySubject;
-import io.ddd4j.cache.subject.InMemorySubjectProvider;
+import io.ddd4j.core.subject.memory.InMemorySubject;
+import io.ddd4j.core.subject.memory.InMemorySubjectProvider;
 import io.ddd4j.cache.CacheKit;
 import io.ddd4j.core.auth.AuthRequest;
 import io.ddd4j.core.constant.SpiKeys;
@@ -166,7 +166,9 @@ class Ddd4jJavalinWebLifecycleContractTest {
                 .getInstance(Ddd4jJavalinWeb.class);
         Javalin app = Javalin.create(web::configure);
         app.get("/protected", context -> context.result(
-                String.valueOf(ThreadContext.getSubject() == subject)));
+                String.valueOf(ThreadContext.getSubject() != subject
+                        && ThreadContext.getSubject().isAuthenticated()
+                        && "contract-user".equals(ThreadContext.getSubject().getUserId()))));
         app.start("127.0.0.1", 0);
 
         try {

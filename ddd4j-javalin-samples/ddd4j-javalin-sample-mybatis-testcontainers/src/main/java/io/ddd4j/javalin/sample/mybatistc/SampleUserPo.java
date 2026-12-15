@@ -10,24 +10,31 @@ import com.baomidou.mybatisplus.annotation.TableName;
 @TableName("sample_user")
 public class SampleUserPo {
 
+    /**
+     * 默认构造方法：字段值由 MyBatis-Plus 结果映射填充。
+     */
+    public SampleUserPo() {
+    }
+
+    /** 主键（自增）。 */
     @TableId(type = IdType.AUTO)
     private Long id;
     private String username;
     private String email;
 
     /**
-     * 获取主键 ID。
+     * 获取主键。
      *
-     * @return 主键 ID
+     * @return 主键
      */
     public Long getId() {
         return id;
     }
 
     /**
-     * 设置主键 ID。
+     * 设置主键。
      *
-     * @param id 主键 ID
+     * @param id 主键
      */
     public void setId(Long id) {
         this.id = id;

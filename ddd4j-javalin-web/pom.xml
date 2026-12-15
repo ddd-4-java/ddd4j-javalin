@@ -26,6 +26,15 @@
     </description>
 
     <dependencies>
+        <dependency>
+            <groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-web-core</artifactId>
+            <version>${ddd4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
         <!-- ddd4j-javalin 完整 Core Runtime 装配 -->
         <dependency>
             <groupId>io.ddd4j.javalin</groupId>

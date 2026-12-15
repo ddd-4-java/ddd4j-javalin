@@ -27,13 +27,18 @@ import java.util.Set;
  */
 public final class JavalinMqListenerScanner {
 
+    /** 创建监听器扫描器，扫描范围由每次调用显式提供。 */
+    public JavalinMqListenerScanner() {
+    }
+
     /**
      * 扫描并返回顺序稳定、route 唯一的监听器。
      *
-     * @param injector    提供监听器实例的 Guice Injector，不允许为 {@code null}
-     * @param basePackages 待扫描的基础包名集合，不允许为 {@code null}；空白项会被忽略
-     * @return 按类型与方法签名稳定排序、route 不重复的监听器列表
-     * @throws IllegalStateException 当出现重复 route 时抛出
+     * @param injector 用于获取监听器 bean 实例的 Guice Injector，不可为 {@code null}
+     * @param basePackages 待扫描的包名集合，空白项会被忽略，不可为 {@code null}
+     * @return 按类型名与方法签名排序、route 无重复的监听器列表
+     * @throws IllegalStateException 当扫描结果存在重复 route
+     * @throws NullPointerException 当 {@code injector} 或 {@code basePackages} 为 {@code null}
      */
     public List<MQListener> scan(Injector injector, Collection<String> basePackages) {
         Objects.requireNonNull(injector, "injector must not be null");
@@ -100,31 +105,16 @@ public final class JavalinMqListenerScanner {
             this.annotation = annotation;
         }
 
-        /**
-         * 返回监听器方法声明类。
-         *
-         * @return 监听器方法声明类
-         */
         @JsonProperty("type")
         public Class<?> type() {
             return type;
         }
 
-        /**
-         * 返回被 {@link MQEventListener} 标注的监听方法。
-         *
-         * @return 被 {@link MQEventListener} 标注的监听方法
-         */
         @JsonProperty("method")
         public Method method() {
             return method;
         }
 
-        /**
-         * 返回 {@link MQEventListener} 注解实例。
-         *
-         * @return {@link MQEventListener} 注解实例
-         */
         @JsonProperty("annotation")
         public MQEventListener annotation() {
             return annotation;

@@ -2,7 +2,7 @@ package io.ddd4j.javalin.data.mybatis;
 
 import io.ddd4j.core.cqrs.query.Query;
 import io.ddd4j.core.ddd.model.AggregateRoot;
-import io.ddd4j.data.mybatis.repository.impl.BaseRepositoryImpl;
+import io.ddd4j.data.mybatisplus.repository.impl.BaseRepositoryImpl;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

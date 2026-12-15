@@ -17,6 +17,10 @@ import java.time.Duration;
 @Setter
 public class Ddd4jJavalinProperties {
 
+    /** 使用默认监听地址、访问策略与请求生命周期配置创建实例。 */
+    public Ddd4jJavalinProperties() {
+    }
+
     /** 配置键前缀（{@code ddd4j.web.javalin}）。 */
     public static final String PREFIX = "ddd4j.web.javalin";
 
@@ -71,12 +75,12 @@ public class Ddd4jJavalinProperties {
     private String[] publicPaths = {"/health", "/health/readiness", "/health/liveness"};
 
     /**
-     * Default authentication mode for paths not listed in {@link #publicPaths}.
+     * Default authentication mode for all non-public paths.
      */
     private AuthenticationMode defaultAuthenticationMode = AuthenticationMode.REQUIRED;
 
     /**
-     * Whether forwarding headers from a trusted reverse proxy may determine the client IP.
+     * Whether trusted forwarding headers may determine the client address.
      */
     private boolean trustForwardedHeaders;
 

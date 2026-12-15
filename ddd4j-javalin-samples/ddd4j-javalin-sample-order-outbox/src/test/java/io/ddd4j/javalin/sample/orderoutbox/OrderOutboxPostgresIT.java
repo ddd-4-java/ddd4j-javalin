@@ -64,7 +64,9 @@ class OrderOutboxPostgresIT extends JavalinTestFixture {
     // 测试镜像来源: https://testcontainers.com/modules/postgresql/
     @SuppressWarnings("resource")
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer();
+    // 本套用例会写入或清理表，其他维护线并行构建时必须使用独立数据库。
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer()
+            .withReuse(false).withUrlParam("connectTimeout", "5").withUrlParam("socketTimeout", "15");
 
     private static final AtomicBoolean SCHEMA_READY = new AtomicBoolean();
 

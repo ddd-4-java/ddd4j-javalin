@@ -1,14 +1,12 @@
 package io.ddd4j.javalin.sample.mybatistc;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.Objects;
 
 /**
- * Sample domain object (immutable POJO). Kept minimal so the sample focuses on
- * MyBatis-Plus wiring rather than DDD aggregate plumbing.
+ * HTTP 用户快照。写入时由数据库生成主键，更新时以路由主键为准。
  */
 public final class SampleUser {
 
@@ -33,13 +31,13 @@ public final class SampleUser {
     }
 
     /**
-     * 构造示例用户。
+     * 从用户 JSON 恢复快照。
      *
-     * @param id 主键
+     * @param id 用户标识
      * @param username 用户名
-     * @param email 邮箱
+     * @param email 联系邮箱
      */
-    @JsonCreator()
+    @JsonCreator
     public SampleUser(@JsonProperty("id") Long id, @JsonProperty("username") String username, @JsonProperty("email") String email) {
         this.id = id;
         this.username = username;
@@ -47,9 +45,8 @@ public final class SampleUser {
     }
 
     /**
-     * 返回主键。
-     *
-     * @return 主键
+     * 返回用户主键。
+     * @return 用户标识
      */
     @JsonProperty("id")
     public Long id() {
@@ -58,7 +55,6 @@ public final class SampleUser {
 
     /**
      * 返回用户名。
-     *
      * @return 用户名
      */
     @JsonProperty("username")
@@ -67,8 +63,7 @@ public final class SampleUser {
     }
 
     /**
-     * 返回邮箱。
-     *
+     * 返回联系邮箱。
      * @return 邮箱
      */
     @JsonProperty("email")

@@ -5,11 +5,12 @@ import com.google.inject.Injector;
 import io.ddd4j.core.health.ReadinessResult;
 import io.ddd4j.javalin.core.lifecycle.JavalinLifecycleParticipant;
 import org.apache.ibatis.session.SqlSession;
+import org.apache.ibatis.session.SqlSessionManager;
 
 import java.util.Objects;
 
 /**
- * 在统一 Javalin 生命周期中初始化 Repository mapper 并关闭 SqlSession。
+ * 初始化仓储映射并释放宿主独占的会话，线程事务交由开启会话的调用方关闭。
  */
 public final class MybatisRepositoryLifecycleParticipant implements JavalinLifecycleParticipant {
 
@@ -63,7 +64,11 @@ public final class MybatisRepositoryLifecycleParticipant implements JavalinLifec
             return;
         }
         if (started) {
-            injector.getInstance(SqlSession.class).close();
+            SqlSession session = injector.getInstance(SqlSession.class);
+            // 管理器按线程持有事务。无事务时 close 会抛错，有事务时会误关调用方的会话。
+            if (!(session instanceof SqlSessionManager)) {
+                session.close();
+            }
         }
         closed = true;
         started = false;

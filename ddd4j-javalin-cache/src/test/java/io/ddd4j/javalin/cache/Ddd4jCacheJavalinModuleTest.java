@@ -6,7 +6,7 @@ import io.ddd4j.cache.CacheKit;
 import io.ddd4j.cache.local.CaffeineCache;
 import io.ddd4j.core.cache.Cache;
 import io.ddd4j.core.cache.CacheConfig;
-import io.ddd4j.guice.Ddd4jCacheGuiceModule;
+import io.ddd4j.guice.module.GuiceCacheModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -16,10 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 /**
  * ddd4j-javalin-cache Guice integration test.
  *
- * <p>Validates that the ddd4j Guice Cache bridge ({@link Ddd4jCacheGuiceModule})
+ * <p>Validates that the ddd4j Guice Cache bridge ({@link GuiceCacheModule})
  * can be installed and provides the {@link CacheKit} static API for runtime cache
  * registration. The legacy {@code Ddd4jCacheJavalinModule} POJO has been
- * deprecated in favour of the core {@link Ddd4jCacheGuiceModule}.
+ * deprecated in favour of the core {@link GuiceCacheModule}.
  */
 class Ddd4jCacheJavalinModuleTest {
 
@@ -39,7 +39,7 @@ class Ddd4jCacheJavalinModuleTest {
                 .build();
         Cache<String, Object> externalCache = CaffeineCache.create(config);
 
-        Ddd4jCacheGuiceModule module = new Ddd4jCacheGuiceModule();
+        GuiceCacheModule module = new GuiceCacheModule();
         Injector injector = Guice.createInjector(module);
 
         assertNotNull(injector);

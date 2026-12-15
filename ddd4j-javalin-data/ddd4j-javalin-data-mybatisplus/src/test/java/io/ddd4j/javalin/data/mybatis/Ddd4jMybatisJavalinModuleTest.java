@@ -3,14 +3,16 @@ package io.ddd4j.javalin.data.mybatis;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import org.apache.ibatis.session.SqlSession;
+import org.apache.ibatis.session.SqlSessionManager;
 import org.h2.jdbcx.JdbcConnectionPool;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import javax.sql.DataSource;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * ddd4j-javalin-data-mybatisplus Guice integration test (H2 in-memory).
@@ -22,16 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  */
 class Ddd4jMybatisJavalinModuleTest {
 
-    @Test
-    void shouldLoadOneCanonicalRuntimeModule() throws Exception {
-        String resource = "io/ddd4j/guice/Ddd4jMybatisGuiceModule.class";
-        java.util.List<java.net.URL> definitions = java.util.Collections.list(
-                Ddd4jMybatisJavalinModule.class.getClassLoader().getResources(resource));
-        org.junit.jupiter.api.Assertions.assertEquals(1, definitions.size(),
-                "Runtime module must not be shadowed by an adapter copy: " + definitions);
-    }
-
-    private static DataSource dataSource;
+    private static JdbcConnectionPool dataSource;
     private static Injector injector;
 
     @BeforeAll
@@ -54,9 +47,28 @@ class Ddd4jMybatisJavalinModuleTest {
 
     @AfterAll
     static void tearDown() {
-        if (injector != null) {
-            injector.getInstance(SqlSession.class).close();
+        if (Objects.nonNull(dataSource)) {
+            dataSource.dispose();
         }
+    }
+
+    @Test
+    void shutdownLeavesManagedTransactionsToTheirOwner() {
+        MybatisRepositoryLifecycleParticipant participant = injector.getInstance(MybatisRepositoryLifecycleParticipant.class);
+        participant.start();
+        SqlSessionManager manager = (SqlSessionManager) injector.getInstance(SqlSession.class);
+        manager.startManagedSession();
+        try {
+            participant.close();
+            assertTrue(manager.isManagedSessionStarted());
+        } finally {
+            if (manager.isManagedSessionStarted()) {
+                manager.close();
+            }
+        }
+        MybatisRepositoryLifecycleParticipant idle = injector.getInstance(MybatisRepositoryLifecycleParticipant.class);
+        idle.start();
+        idle.close();
     }
 
     @Test

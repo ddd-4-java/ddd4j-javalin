@@ -10,15 +10,21 @@ import lombok.Setter;
 @Setter
 public class Ddd4jJavalinMqProperties {
 
+    /** 使用默认的消息开关和扫描配置创建实例。 */
+    public Ddd4jJavalinMqProperties() {
+    }
+
+    private Role role = Role.BOTH;
+    private boolean requireListeners = true;
     /**
      * 应用使用 MQ 的角色。
      */
     public enum Role {
-        /** 仅生产：启动时不扫描监听器，生命周期只维护生产端资源。 */
+        /** 仅作为生产者，不初始化消费者。 */
         PRODUCER_ONLY,
-        /** 仅消费：不初始化生产端，要求至少注册一个监听器。 */
+        /** 仅作为消费者，不初始化生产者。 */
         CONSUMER_ONLY,
-        /** 双角色（默认）：生产与消费资源均维护。 */
+        /** 既作为生产者也作为消费者。 */
         BOTH;
 
         boolean produces() {
@@ -29,7 +35,4 @@ public class Ddd4jJavalinMqProperties {
             return this == CONSUMER_ONLY || this == BOTH;
         }
     }
-
-    private Role role = Role.BOTH;
-    private boolean requireListeners = true;
 }

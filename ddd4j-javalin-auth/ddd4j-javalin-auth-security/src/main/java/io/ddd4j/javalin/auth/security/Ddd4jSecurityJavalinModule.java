@@ -33,7 +33,7 @@ import org.springframework.security.core.AuthenticationException;
  * <h2>使用方式</h2>
  * <pre>{@code
  * Injector injector = Guice.createInjector(
- *     new Ddd4jGuiceModule(),                    // 核心基础设施
+ *     new GuiceDddModule(),                    // 核心基础设施
  *     new Ddd4jSecurityJavalinModule()           // Spring Security 鉴权
  * );
  * // Injector 创建后 SubjectKit 立即可用：

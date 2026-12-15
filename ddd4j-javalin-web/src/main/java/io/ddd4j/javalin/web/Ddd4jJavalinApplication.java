@@ -2,9 +2,11 @@ package io.ddd4j.javalin.web;
 
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import com.google.inject.Key;
 import com.google.inject.Module;
+import com.google.inject.TypeLiteral;
 import com.google.inject.util.Modules;
-import io.ddd4j.guice.DddAnnotationModule;
+import io.ddd4j.guice.module.GuiceAnnotationModule;
 import io.ddd4j.javalin.core.Ddd4jCoreGuiceModule;
 import io.ddd4j.javalin.core.lifecycle.Ddd4jJavalinRuntime;
 import io.ddd4j.web.javalin.Ddd4jJavalinWeb;
@@ -14,6 +16,7 @@ import io.javalin.config.JavalinConfig;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -30,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>The {@code run} method wires:
  * <ol>
- *   <li>{@link Ddd4jGuiceModule} + {@link DddAnnotationModule} (base SPI + DDD annotation
+ *   <li>{@link Ddd4jCoreGuiceModule} + {@link GuiceAnnotationModule} (base SPI + DDD annotation
  *       scanning over the supplied base packages)</li>
  *   <li>{@link Ddd4jJavalinAutoConfiguration} (web layer assembly)</li>
  *   <li>Any additional {@link Module}s passed by the caller (auth, data, mq, …)</li>
@@ -48,7 +51,7 @@ public final class Ddd4jJavalinApplication {
 
     /**
      * Build the Guice injector and start Javalin. The base packages are scanned by
-     * {@link DddAnnotationModule} for DDD-annotated types.
+     * {@link GuiceAnnotationModule} for DDD-annotated types.
      *
      * @param args         standard CLI args (first may be a port override).
      * @param basePackages packages to scan for {@code @DomainService}, {@code @DomainRepository},
@@ -95,29 +98,40 @@ public final class Ddd4jJavalinApplication {
         }
         AtomicReference<Thread> shutdownHook = new AtomicReference<>();
         // ddd4j-web-javalin：统一请求生命周期等全部经 configure(config) 装配。
-        Javalin app = Javalin.create((JavalinConfig config) -> {
-            config.router.contextPath = properties.getContextPath();
-            config.http.maxRequestSize = properties.getMaxUploadSizeBytes();
-            config.http.asyncTimeout = properties.getRequestTimeoutMs();
-            if (properties.isCors()) {
-                config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> {
-                    if (properties.getAllowedOrigins().length == 0) {
-                        rule.anyHost();
-                    } else {
-                        for (String origin : properties.getAllowedOrigins()) {
-                            rule.allowHost(origin);
+        Javalin app;
+        try {
+            app = Javalin.create((JavalinConfig config) -> {
+                config.router.contextPath = properties.getContextPath();
+                config.http.maxRequestSize = properties.getMaxUploadSizeBytes();
+                config.http.asyncTimeout = properties.getRequestTimeoutMs();
+                if (properties.isCors()) {
+                    config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> {
+                        if (properties.getAllowedOrigins().length == 0) {
+                            rule.anyHost();
+                        } else {
+                            for (String origin : properties.getAllowedOrigins()) {
+                                rule.allowHost(origin);
+                            }
                         }
-                    }
-                }));
-            }
-            if (Objects.nonNull(web)) {
-                web.configure(config);
-            }
-            config.events.serverStopped(() -> {
-                runtime.close();
-                removeShutdownHook(shutdownHook.get());
+                    }));
+                }
+                if (Objects.nonNull(web)) {
+                    web.configure(config);
+                }
+                Set<JavalinConfigCustomizer> customizers =
+                        injector.getInstance(Key.get(new TypeLiteral<Set<JavalinConfigCustomizer>>() { }));
+                for (JavalinConfigCustomizer customizer : customizers) {
+                    customizer.customize(config, injector);
+                }
+                config.events.serverStopped(() -> {
+                    runtime.close();
+                    removeShutdownHook(shutdownHook.get());
+                });
             });
-        });
+        } catch (RuntimeException | Error exception) {
+            runtime.close();
+            throw exception;
+        }
         applyHealthEndpoint(app, properties, runtime);
         try {
             app.start(properties.getHost(), properties.getPort());
@@ -146,7 +160,7 @@ public final class Ddd4jJavalinApplication {
         java.util.List<Module> head = new java.util.ArrayList<>();
         head.add(Ddd4jCoreGuiceModule.defaults(basePackages));
         if (StrKit.isNotBlank(basePackages)) {
-            head.add(new DddAnnotationModule(basePackages));
+            head.add(new GuiceAnnotationModule(basePackages));
         }
         head.add(web);
         Module defaults = Modules.combine(head);

@@ -9,15 +9,8 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * Minimal sample repository that mirrors the contract used by
- * {@code io.ddd4j.data.mybatis.repository.BaseRepositoryImpl} without inheriting from
- * it (which would force a hard dependency on ddd4j-data-mybatisplus's internal API).
- *
- * <p>The real sample for end-to-end CRUD lives in
- * {@code ddd4j-javalin-data-mybatisplus/src/test/java/.../Ddd4jMybatisJavalinMySqlIT.java}.
- * This class exists so that {@link MybatisTestcontainersApplication} can wire a
- * concrete {@link SampleUserMapper} + SqlSession without requiring the
- * BaseRepositoryImpl chain.
+ * 保留早期示例的手工 Mapper 调用入口。新业务见 {@link UserAccountRepository}，
+ * 由宿主统一注入 Mapper，直接复用框架聚合仓储。
  */
 public class SampleUserRepository {
 
@@ -25,9 +18,11 @@ public class SampleUserRepository {
     private final Class<? extends SampleUserMapper> mapperClass;
 
     /**
-     * 构造 SampleUserRepository 实例并初始化依赖。
-     * @param sqlSession MyBatis 会话。
-     * @param mapperClass Mapper 接口类型。
+     * 构造示例仓储。
+     *
+     * @param sqlSession MyBatis 会话，不可为 {@code null}
+     * @param mapperClass Mapper 接口类型
+     * @throws NullPointerException 当 {@code sqlSession} 为 {@code null}
      */
     public SampleUserRepository(SqlSession sqlSession, Class<? extends SampleUserMapper> mapperClass) {
         this.sqlSession = sqlSession;
@@ -35,9 +30,10 @@ public class SampleUserRepository {
     }
 
     /**
-     * 按主键查询记录。
-     * @param id 标识值。
-     * @return 主键对应的记录；不存在时返回 {@code null}。
+     * 按主键查询。
+     *
+     * @param id 主键
+     * @return 命中的持久化对象，未命中时为 {@code null}
      */
     public SampleUserPo selectById(Serializable id) {
         return mapper().selectById(id);
@@ -45,45 +41,50 @@ public class SampleUserRepository {
 
     /**
      * 插入记录。
-     * @param po 持久化对象。
-     * @return 受影响的行数。
+     *
+     * @param po 持久化对象
+     * @return 影响行数
      */
     public int insert(SampleUserPo po) {
         return mapper().insert(po);
     }
 
     /**
-     * 按主键更新记录。
-     * @param po 持久化对象。
-     * @return 受影响的行数。
+     * 按主键更新。
+     *
+     * @param po 持久化对象
+     * @return 影响行数
      */
     public int updateById(SampleUserPo po) {
         return mapper().updateById(po);
     }
 
     /**
-     * 按主键删除记录。
-     * @param id 标识值。
-     * @return 受影响的行数。
+     * 按主键删除。
+     *
+     * @param id 主键
+     * @return 影响行数
      */
     public int deleteById(Serializable id) {
         return mapper().deleteById(id);
     }
 
     /**
-     * 按条件查询记录列表。
-     * @param wrapper 查询条件包装器。
-     * @return 记录列表。
+     * 按条件查询列表。
+     *
+     * @param wrapper 查询条件包装器
+     * @return 命中的持久化对象列表
      */
     public List<SampleUserPo> selectList(Wrapper<SampleUserPo> wrapper) {
         return mapper().selectList(wrapper);
     }
 
     /**
-     * 按条件分页查询记录。
-     * @param page 分页对象。
-     * @param wrapper 查询条件包装器。
-     * @return 分页结果。
+     * 分页查询。
+     *
+     * @param page 分页参数
+     * @param wrapper 查询条件包装器
+     * @return 带总数的分页结果
      */
     public IPage<SampleUserPo> selectPage(IPage<SampleUserPo> page, Wrapper<SampleUserPo> wrapper) {
         return mapper().selectPage(page, wrapper);

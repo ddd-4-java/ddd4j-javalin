@@ -1,6 +1,7 @@
 package io.ddd4j.javalin.web;
 
 import com.google.inject.AbstractModule;
+import com.google.inject.multibindings.Multibinder;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import io.ddd4j.cache.CacheKit;
@@ -41,16 +42,27 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
     private final Ddd4jJavalinProperties properties;
     private final IdempotencyGuard sharedIdempotencyGuard;
 
+    /**
+     * 使用默认配置创建 Web 装配模块。
+     */
     public Ddd4jJavalinAutoConfiguration() {
         this(new Ddd4jJavalinProperties());
     }
 
+    /**
+     * 使用指定配置创建 Web 装配模块。
+     *
+     * @param properties Web 层配置，不允许为 {@code null}
+     */
     public Ddd4jJavalinAutoConfiguration(Ddd4jJavalinProperties properties) {
         this(properties, null);
     }
 
     /**
      * 使用显式共享 Guard 创建生产级 Web 装配。
+     *
+     * @param properties            Web 层配置，不允许为 {@code null}
+     * @param sharedIdempotencyGuard 跨实例共享的幂等 Guard；仅 SHARED 部署模式下必填，可为 {@code null}
      */
     public Ddd4jJavalinAutoConfiguration(Ddd4jJavalinProperties properties,
                                          IdempotencyGuard sharedIdempotencyGuard) {
@@ -58,8 +70,42 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
         this.sharedIdempotencyGuard = sharedIdempotencyGuard;
     }
 
+    /**
+     * 按给定的公开路径配置访问策略。
+     *
+     * @param paths 允许匿名访问的绝对路径
+     * @return 使用指定路径的 Web 装配模块
+     */
+    public static Ddd4jJavalinAutoConfiguration withPublicPaths(String... paths) {
+        Ddd4jJavalinProperties props = new Ddd4jJavalinProperties();
+        props.setPublicPaths(paths);
+        return new Ddd4jJavalinAutoConfiguration(props);
+    }
+
+    /**
+     * 创建仅监听回环地址、端口由系统分配的测试配置。
+     *
+     * @return 测试用 Web 装配模块
+     */
+    public static Ddd4jJavalinAutoConfiguration forTesting() {
+        Ddd4jJavalinProperties props = new Ddd4jJavalinProperties();
+        props.setPort(0);
+        props.setHost("127.0.0.1");
+        return new Ddd4jJavalinAutoConfiguration(props);
+    }
+
+    /**
+     * 查询默认开放的健康检查路径。
+     *
+     * @return 健康、就绪和存活检查的路径列表
+     */
+    public static List<String> defaultPublicPaths() {
+        return Arrays.asList("/health", "/health/readiness", "/health/liveness");
+    }
+
     @Override
     protected void configure() {
+        Multibinder.newSetBinder(binder(), JavalinConfigCustomizer.class);
         if (!properties.isEnabled()) {
             log.info("ddd4j.web.javalin.enabled=false; Javalin web layer will not be installed");
             return;
@@ -139,36 +185,11 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
     }
 
     /**
-     * Convenience overload that lets callers customise the public-path list without
-     * subclassing the module.
-     */
-    public static Ddd4jJavalinAutoConfiguration withPublicPaths(String... paths) {
-        Ddd4jJavalinProperties props = new Ddd4jJavalinProperties();
-        props.setPublicPaths(paths);
-        return new Ddd4jJavalinAutoConfiguration(props);
-    }
-
-    /**
-     * Convenience for tests: build a module with {@code port=0}.
-     */
-    public static Ddd4jJavalinAutoConfiguration forTesting() {
-        Ddd4jJavalinProperties props = new Ddd4jJavalinProperties();
-        props.setPort(0);
-        props.setHost("127.0.0.1");
-        return new Ddd4jJavalinAutoConfiguration(props);
-    }
-
-    /**
-     * Current properties. Visible for the bootstrap class.
+     * 返回当前配置。供引导类读取。
+     *
+     * @return 本模块持有的 Web 层配置
      */
     public Ddd4jJavalinProperties getProperties() {
         return properties;
-    }
-
-    /**
-     * Static accessor for the convenience helpers above (e.g. {@link #withPublicPaths}).
-     */
-    public static List<String> defaultPublicPaths() {
-        return Arrays.asList("/health", "/health/readiness", "/health/liveness");
     }
 }

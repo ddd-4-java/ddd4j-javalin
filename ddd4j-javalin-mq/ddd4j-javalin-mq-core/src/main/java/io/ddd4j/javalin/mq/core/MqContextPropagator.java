@@ -58,7 +58,7 @@ import java.util.function.Consumer;
  * 后调 {@link #discard(String)}。</p>
  *
  * @author ddd4j-javalin
- * @since 7.1.x
+ * @since 6.7.x
  */
 @Slf4j
 final class MqContextPropagator {
@@ -87,6 +87,181 @@ final class MqContextPropagator {
      * 默认 registry 容量上限：10000 条。
      */
     static final int DEFAULT_MAX_SNAPSHOTS = 10000;
+    private MqContextPropagator() {
+    }
+
+    /**
+     * 包内访问点：发布前 capture 当前线程上下文快照，按 msgId 索引。
+     *
+     * <p>保护策略：
+     * <ul>
+     *   <li>msgId 为空 / snapshot 为空 Map → 静默跳过（降级）</li>
+     *   <li>registry 容量达到 {@code maxSnapshots} → 拒绝 capture 并
+     *       log warn（不抛异常，避免业务中断）</li>
+     * </ul>
+     */
+    static void capture(MQEvent event) {
+        if (Objects.isNull(event) || Objects.isNull(event.getMsgId()) || event.getMsgId().isEmpty()) {
+            return;
+        }
+        Map<Object, Object> snapshot = ThreadContext.getResources();
+        if (snapshot.isEmpty()) {
+            return;
+        }
+        Map<String, TimedSnapshot> registry = registry();
+        int maxSnapshots = maxSnapshots();
+        if (maxSnapshots > 0 && registry.size() >= maxSnapshots) {
+            log.warn("MqContextPropagator: snapshot registry reached capacity ({}), dropping capture for msgId [{}] " +
+                            "to prevent unbounded memory growth. Consider raising maxSnapshots or check broker consumer.",
+                    maxSnapshots, event.getMsgId());
+            return;
+        }
+        registry.put(event.getMsgId(), new TimedSnapshot(System.currentTimeMillis(), snapshot));
+        if (log.isDebugEnabled()) {
+            log.debug("Captured ThreadContext snapshot for MQ msgId [{}], keys={}",
+                    event.getMsgId(), snapshot.keySet());
+        }
+    }
+
+    /**
+     * 包内访问点：消费时按 msgId 取快照并装入当前线程 {@link ThreadContext}。
+     *
+     * <p>保护策略：snapshot 写入时间超过 TTL 时拒绝使用并 remove（避免
+     * broker 永久不消费导致的累积）。</p>
+     */
+    static AutoCloseable restore(MQEvent event) {
+        if (Objects.isNull(event) || Objects.isNull(event.getMsgId()) || event.getMsgId().isEmpty()) {
+            return null;
+        }
+        Map<String, TimedSnapshot> registry = registry();
+        TimedSnapshot timed = registry.remove(event.getMsgId());
+        if (Objects.isNull(timed)) {
+            return null;
+        }
+        long ttl = snapshotTtlMillis();
+        if (timed.isExpired(ttl)) {
+            // 过期：拒绝使用并清理，避免 broker 永久不消费时累积
+            if (log.isDebugEnabled()) {
+                log.debug("Discarded expired snapshot for MQ msgId [{}] (age > {} ms)", event.getMsgId(), ttl);
+            }
+            return null;
+        }
+        if (log.isDebugEnabled()) {
+            log.debug("Restored ThreadContext snapshot for MQ msgId [{}], keys={}",
+                    event.getMsgId(), timed.resources.keySet());
+        }
+        return new SnapshotScope(timed.resources);
+    }
+
+    /**
+     * 包内访问点：消息重投时（如 RabbitMQ requeue）回填 snapshot。
+     * 一般不需要手动调用，默认 {@link #restore(MQEvent)} 已
+     * 同时 remove；此处提供手动兜底用于自定义 ack 装饰器。
+     */
+    @SuppressWarnings("unused")
+    static void discard(String msgId) {
+        if (Objects.nonNull(msgId) && !msgId.isEmpty()) {
+            registry().remove(msgId);
+        }
+    }
+
+    /**
+     * 包内访问点：批量清理（运维/调试用），删除所有过期 snapshot。
+     * 可周期性调用以回收内存。
+     */
+    static int purgeExpired() {
+        Map<String, TimedSnapshot> registry = registry();
+        long ttl = snapshotTtlMillis();
+        int removed = 0;
+        for (Map.Entry<String, TimedSnapshot> entry : registry.entrySet()) {
+            if (entry.getValue().isExpired(ttl) && registry.remove(entry.getKey(), entry.getValue())) {
+                removed++;
+            }
+        }
+        if (removed > 0 && log.isDebugEnabled()) {
+            log.debug("MqContextPropagator: purged {} expired snapshots", removed);
+        }
+        return removed;
+    }
+
+    /**
+     * 包内访问点：包装 {@link Consumer}{@code <MQEvent>} producer，
+     * 在 accept 前 capture 当前线程上下文。
+     */
+    static Consumer<MQEvent> wrap(Consumer<MQEvent> delegate) {
+        if (Objects.isNull(delegate)) {
+            return null;
+        }
+        return event -> {
+            capture(event);
+            delegate.accept(event);
+        };
+    }
+
+    /**
+     * 包内访问点：用 JDK {@link Proxy} 包装 listener bean，
+     * invoke 前按 msgId 重建 ThreadContext，invoke 后自动恢复。
+     * 任何失败（snapshot 缺失 / 过期）都降级为"无上下文"调用。
+     */
+    static Object wrapListenerBean(Object originalBean, MQListener listener) {
+        if (Objects.isNull(originalBean)) {
+            return null;
+        }
+        // listener 方法签名必为 (MQEvent 或子类)，方便反查 msgId
+        Class<?>[] interfaces = originalBean.getClass().getInterfaces();
+        if (interfaces.length == 0) {
+            // 非接口 bean：保持原状（Guice 代理对象通常是接口代理）
+            return originalBean;
+        }
+        return Proxy.newProxyInstance(
+                originalBean.getClass().getClassLoader(),
+                interfaces,
+                new InvocationHandler() {
+                    @Override
+                    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                        // 仅 MQEvent 参数的方法需要 ThreadContext 透传；
+                        // 非 MQEvent 参数方法（如 hashCode/equals/toString）直接透传。
+                        AutoCloseable scope = (args != null && args.length == 1 && args[0] instanceof MQEvent)
+                                ? restore((MQEvent) args[0])
+                                : null;
+                        try {
+                            return method.invoke(originalBean, args);
+                        } catch (java.lang.reflect.InvocationTargetException ite) {
+                            throw ite.getCause();
+                        } finally {
+                            if (scope != null) {
+                                scope.close();
+                            }
+                        }
+                    }
+                });
+    }
+
+    private static Map<String, TimedSnapshot> registry() {
+        // BaseContext 是唯一所有者。宿主关闭或重建后不得再使用上一轮的租户快照。
+        Map<String, TimedSnapshot> registry = BaseContext.get(SNAPSHOT_REGISTRY_KEY);
+        if (Objects.nonNull(registry)) {
+            return registry;
+        }
+        synchronized (MqContextPropagator.class) {
+            registry = BaseContext.get(SNAPSHOT_REGISTRY_KEY);
+            if (Objects.isNull(registry)) {
+                registry = new ConcurrentHashMap<>();
+                BaseContext.inject(SNAPSHOT_REGISTRY_KEY, registry);
+            }
+            return registry;
+        }
+    }
+
+    private static long snapshotTtlMillis() {
+        Long override = BaseContext.get(SNAPSHOT_TTL_MILLIS_KEY);
+        return Objects.nonNull(override) && override > 0 ? override : DEFAULT_SNAPSHOT_TTL_MILLIS;
+    }
+
+    private static int maxSnapshots() {
+        Integer override = BaseContext.get(MAX_SNAPSHOTS_KEY);
+        return Objects.nonNull(override) && override > 0 ? override : DEFAULT_MAX_SNAPSHOTS;
+    }
 
     /**
      * 包装 snapshot + 写入时间戳，使 consumer 端可以做 TTL 判断。
@@ -121,9 +296,6 @@ final class MqContextPropagator {
             ThreadContext.setResources(this.snapshot);
         }
 
-        /**
-         * 关闭组件并释放资源。
-         */
         @Override
         public void close() {
             if (closed) {
@@ -132,215 +304,5 @@ final class MqContextPropagator {
             ThreadContext.clear();
             closed = true;
         }
-    }
-
-    /**
-     * 类级缓存：避免 {@link #registry()} 中 BaseContext.get → inject 的 check-then-act 竞态。
-     * volatile 保证跨线程可见性；首次初始化后所有线程直接读缓存，不再进入竞态分支。
-     */
-    private static volatile Map<String, TimedSnapshot> cachedRegistry;
-
-    private MqContextPropagator() {
-    }
-
-    /**
-     * 包内访问点：发布前 capture 当前线程上下文快照，按 msgId 索引。
-     *
-     * <p>保护策略：
-     * <ul>
-     *   <li>msgId 为空 / snapshot 为空 Map → 静默跳过（降级）</li>
-     *   <li>registry 容量达到 {@code maxSnapshots} → 拒绝 capture 并
-     *       log warn（不抛异常，避免业务中断）</li>
-     * </ul>
-     * @param event 事件消息。
-     */
-    static void capture(MQEvent event) {
-        if (Objects.isNull(event) || Objects.isNull(event.getMsgId()) || event.getMsgId().isEmpty()) {
-            return;
-        }
-        Map<Object, Object> snapshot = ThreadContext.getResources();
-        if (snapshot.isEmpty()) {
-            return;
-        }
-        Map<String, TimedSnapshot> registry = registry();
-        int maxSnapshots = maxSnapshots();
-        if (maxSnapshots > 0 && registry.size() >= maxSnapshots) {
-            log.warn("MqContextPropagator: snapshot registry reached capacity ({}), dropping capture for msgId [{}] " +
-                            "to prevent unbounded memory growth. Consider raising maxSnapshots or check broker consumer.",
-                    maxSnapshots, event.getMsgId());
-            return;
-        }
-        registry.put(event.getMsgId(), new TimedSnapshot(System.currentTimeMillis(), snapshot));
-        if (log.isDebugEnabled()) {
-            log.debug("Captured ThreadContext snapshot for MQ msgId [{}], keys={}",
-                    event.getMsgId(), snapshot.keySet());
-        }
-    }
-
-    /**
-     * 包内访问点：消费时按 msgId 取快照并装入当前线程 {@link ThreadContext}。
-     *
-     * <p>保护策略：snapshot 写入时间超过 TTL 时拒绝使用并 remove（避免
-     * broker 永久不消费导致的累积）。</p>
-     * @param event 事件消息。
-     * @return 恢复上下文后用于关闭的句柄。
-     */
-    static AutoCloseable restore(MQEvent event) {
-        if (Objects.isNull(event) || Objects.isNull(event.getMsgId()) || event.getMsgId().isEmpty()) {
-            return null;
-        }
-        Map<String, TimedSnapshot> registry = registry();
-        TimedSnapshot timed = registry.get(event.getMsgId());
-        if (Objects.isNull(timed)) {
-            return null;
-        }
-        long ttl = snapshotTtlMillis();
-        if (timed.isExpired(ttl)) {
-            // 过期：拒绝使用并清理，避免 broker 永久不消费时累积
-            registry.remove(event.getMsgId());
-            if (log.isDebugEnabled()) {
-                log.debug("Discarded expired snapshot for MQ msgId [{}] (age > {} ms)", event.getMsgId(), ttl);
-            }
-            return null;
-        }
-        // 真正消费成功后再 remove（防止 requeue 重投时丢失）
-        registry.remove(event.getMsgId());
-        if (log.isDebugEnabled()) {
-            log.debug("Restored ThreadContext snapshot for MQ msgId [{}], keys={}",
-                    event.getMsgId(), timed.resources.keySet());
-        }
-        return new SnapshotScope(timed.resources);
-    }
-
-    /**
-     * 包内访问点：消息重投时（如 RabbitMQ requeue）回填 snapshot。
-     * 一般不需要手动调用，默认 {@link #restore(MQEvent)} 已
-     * 同时 remove；此处提供手动兜底用于自定义 ack 装饰器。
-     * @param msgId 消息标识。
-     */
-    @SuppressWarnings("unused")
-    static void discard(String msgId) {
-        if (Objects.nonNull(msgId) && !msgId.isEmpty()) {
-            registry().remove(msgId);
-        }
-    }
-
-    /**
-     * 包内访问点：批量清理（运维/调试用），删除所有过期 snapshot。
-     * 可周期性调用以回收内存。
-     * @return 本次清理的过期条目数。
-     */
-    static int purgeExpired() {
-        Map<String, TimedSnapshot> registry = registry();
-        long ttl = snapshotTtlMillis();
-        int removed = 0;
-        for (Map.Entry<String, TimedSnapshot> entry : registry.entrySet()) {
-            if (entry.getValue().isExpired(ttl)) {
-                registry.remove(entry.getKey());
-                removed++;
-            }
-        }
-        if (removed > 0 && log.isDebugEnabled()) {
-            log.debug("MqContextPropagator: purged {} expired snapshots", removed);
-        }
-        return removed;
-    }
-
-    /**
-     * 包内访问点：包装 {@link Consumer}{@code <MQEvent>} producer，
-     * 在 accept 前 capture 当前线程上下文。
-     * @param delegate 被包装的原始事件消费者。
-     * @return 包装后的事件消费者。
-     */
-    static Consumer<MQEvent> wrap(Consumer<MQEvent> delegate) {
-        if (Objects.isNull(delegate)) {
-            return null;
-        }
-        return event -> {
-            capture(event);
-            delegate.accept(event);
-        };
-    }
-
-    /**
-     * 包内访问点：用 JDK {@link Proxy} 包装 listener bean，
-     * invoke 前按 msgId 重建 ThreadContext，invoke 后自动恢复。
-     * 任何失败（snapshot 缺失 / 过期）都降级为"无上下文"调用。
-     * @param originalBean 原始监听器 Bean 实例。
-     * @param listener 消息监听器。
-     * @return 包装后的监听器 Bean。
-     */
-    static Object wrapListenerBean(Object originalBean, MQListener listener) {
-        if (Objects.isNull(originalBean)) {
-            return null;
-        }
-        // listener 方法签名必为 (MQEvent 或子类)，方便反查 msgId
-        Class<?>[] interfaces = originalBean.getClass().getInterfaces();
-        if (interfaces.length == 0) {
-            // 非接口 bean：保持原状（Guice 代理对象通常是接口代理）
-            return originalBean;
-        }
-        return Proxy.newProxyInstance(
-                originalBean.getClass().getClassLoader(),
-                interfaces,
-                new InvocationHandler() {
-                    /**
-                     * 调用目标方法并在前后传播 MQ 上下文。
-                     * @param proxy 代理实例。
-                     * @param method 被调用的方法。
-                     * @param args 命令行参数。
-                     * @return 目标方法的返回值。
-                     * @throws Throwable 调用过程中出现异常时抛出。
-                     */
-                    @Override
-                    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-                        // 仅 MQEvent 参数的方法需要 ThreadContext 透传；
-                        // 非 MQEvent 参数方法（如 hashCode/equals/toString）直接透传。
-                        AutoCloseable scope = (args != null && args.length == 1 && args[0] instanceof MQEvent)
-                                ? restore((MQEvent) args[0])
-                                : null;
-                        try {
-                            return method.invoke(originalBean, args);
-                        } catch (java.lang.reflect.InvocationTargetException ite) {
-                            throw ite.getCause();
-                        } finally {
-                            if (scope != null) {
-                                scope.close();
-                            }
-                        }
-                    }
-                });
-    }
-
-    private static Map<String, TimedSnapshot> registry() {
-        Map<String, TimedSnapshot> result = cachedRegistry;
-        if (result != null) {
-            return result;
-        }
-        synchronized (MqContextPropagator.class) {
-            result = cachedRegistry;
-            if (result != null) {
-                return result;
-            }
-            Map<String, TimedSnapshot> existing = BaseContext.get(SNAPSHOT_REGISTRY_KEY);
-            if (existing != null) {
-                cachedRegistry = existing;
-                return existing;
-            }
-            Map<String, TimedSnapshot> created = new ConcurrentHashMap<>();
-            BaseContext.inject(SNAPSHOT_REGISTRY_KEY, created);
-            cachedRegistry = created;
-            return created;
-        }
-    }
-
-    private static long snapshotTtlMillis() {
-        Long override = BaseContext.get(SNAPSHOT_TTL_MILLIS_KEY);
-        return Objects.nonNull(override) && override > 0 ? override : DEFAULT_SNAPSHOT_TTL_MILLIS;
-    }
-
-    private static int maxSnapshots() {
-        Integer override = BaseContext.get(MAX_SNAPSHOTS_KEY);
-        return Objects.nonNull(override) && override > 0 ? override : DEFAULT_MAX_SNAPSHOTS;
     }
 }

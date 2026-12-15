@@ -1,26 +1,39 @@
 package io.ddd4j.javalin.sample.mybatistc;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.ddd4j.core.cqrs.query.Query;
+import lombok.Getter;
 
 import java.util.Objects;
 
 /**
- * Sample query placeholder. In a real domain this would extend ddd4j-core's
- * {@code Query<T>} contract; the sample keeps it intentionally trivial.
+ * 用与持久化字段同名的属性声明筛选条件。JSON 只暴露用户名。
  */
-public final class SampleUserQuery {
+@JsonAutoDetect(getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE,
+        setterVisibility = JsonAutoDetect.Visibility.NONE)
+public final class SampleUserQuery extends Query<UserAccount> {
 
     private static final long serialVersionUID = 0L;
 
+    /** 按用户名精确筛选。 */
+    @Getter
     private final String username;
 
-    @JsonCreator()
+    /**
+     * 创建用户名查询。
+     * @param username 完整用户名
+     */
+    @JsonCreator
     public SampleUserQuery(@JsonProperty("username") String username) {
         this.username = username;
     }
 
+    /**
+     * 读取查询条件。
+     * @return 用户名
+     */
     @JsonProperty("username")
     public String username() {
         return username;

@@ -1066,3 +1066,10 @@ GitHub Actions.
   Javalin 6.7.0/7.1.0/7.2.3. The latest ddd4j-core and ddd4j-javalin-web POM/JAR metadata resolved, and all downloaded
   sources/javadoc archives passed ZIP integrity checks. Phase C Step 4 remains open only because final GitHub jobs still
   terminate before step execution at the organization billing gate.
+
+## 2026-12-15 商品交易示例的本地验收
+
+- [x] 按 [示例指南](../../../ddd4j-javalin-samples/README.md) 比对三条 DDD4J 维护线，在各自的 JDK 和 Maven Wrapper 下独立构建。交易沿用本线 MyBatis，商品维护和分页分别验证 JPA、增强后的 Panache 和 R2DBC。
+- [x] 先构建 `catalog-panache` 可选模块，再对默认 53 个模块执行 `clean verify`，开启单元测试和 `javalin-integration-tests`。每条线选跑 22 个集成用例，覆盖真实 HTTP、MySQL、PostgreSQL、Outbox 和认证。另以隔离容器执行 `OidcKeycloakIT`、`Ddd4jSecurityKeycloakSmokeIT` 和 `ProductionStartupAcceptanceIT`，验证令牌、重复请求冲突、RabbitMQ 投递与停服清理。
+- [x] 按 Surefire 与 Failsafe 报告去重统计，6.7.x 通过 173 个单元测试和 25 个集成测试，7.1.x、7.2.x 各通过 152 个单元测试和 25 个集成测试。以上用例无失败、错误和跳过。三线共享 `CatalogHttpIT.verifyManagement`，覆盖改价回滚、旧订单价格快照、库存竞争与取消释放。另验证 R2DBC 取消时回滚并释放行锁。
+- 本次只验证本地构建和上述集成范围。未覆盖全部消息中间件、空缓存发布消费、远端 CI、集群压测和生产环境验收。

@@ -62,7 +62,7 @@ class Ddd4jCoreGuiceModuleTest {
         I18nProvider i18nProvider = injector.getInstance(I18nProvider.class);
         assertThat(i18nProvider).isInstanceOf(GuiceI18nProvider.class);
 
-        // CQRS 命令总线可解析（Ddd4jGuiceModule @Provides 装配）
+        // CQRS 命令总线可解析（GuiceDddModule @Provides 装配）
         assertThat(injector.getInstance(CommandBus.class)).isNotNull();
 
         // 启动即注册 SPI：Guice 容器已注册到 GuiceContext
@@ -101,7 +101,7 @@ class Ddd4jCoreGuiceModuleTest {
 
     @Test
     void shouldRegisterProjectionSpiViaAutoConfigurationInstall() {
-        // 手工/选择性装配场景：不安装 Ddd4jGuiceModule，仅提供投影 SPI 所需绑定
+        // 手工/选择性装配场景：不安装 GuiceDddModule，仅提供投影 SPI 所需绑定
         injector = newManualInjector();
 
         Ddd4jCoreAutoConfiguration.install(injector);

@@ -8,7 +8,7 @@
 # - settings.xml is raw XML in the organization secret
 # - Empty or malformed XML is rejected before Maven runs
 # - Stale SNAPSHOT metadata cleared before dependency resolution
-# - Maven flags: -U -Denforcer.skip=true -B (always)
+# - The pinned Maven 3 wrapper runs unit tests and packages in one reactor.
 # - Testcontainers IT: separate required matrix job
 
 name: CI
@@ -91,17 +91,9 @@ jobs:
           echo "Cleared stale cache for io.ddd4j + io.javalin"
 
 
-      # ── 4. Unit tests ────────────────────────────────────────────────
-      # Root pom disables surefire by default (<skip>true</skip>), so we
-      # must explicitly re-enable it.
-      - name: Run unit tests
-        run: mvn -U -Denforcer.skip=true -B test -DskipTests=false -Dsurefire.skip=false
-
-      # ── 5. Package verification ──────────────────────────────────────
-      - name: Verify packaging
-        # Use compile (not package) to verify main sources without reading
-        # Maven generated jars (manifest format issue in cross-phase artifact reads).
-        run: mvn -U -Denforcer.skip=true -B compile
+      # Resolve snapshots once and build independent modules on two workers.
+      - name: Run unit tests and verify packaging
+        run: ./mvnw -U -B -ntp -T 2 -DskipTests=false -Dsurefire.skip=false clean package
 
   infrastructure-integration:
     name: Testcontainers infrastructure integration

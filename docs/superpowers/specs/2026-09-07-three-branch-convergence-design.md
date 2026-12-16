@@ -215,3 +215,10 @@ flowchart LR
 - 取 DDD4J 2.0.x 当前工作区的 client、domain、app、adapter-http、bootstrap、testkit、infrastructure-common 与五套持久化源码。在本仓使用独立坐标和包名。删除旧 catalog 的通用 SQL 层，保留原 HTTP、库存、租户和授权契约。
 - 普通、CQRS、Sa-Token 和 Shiro 以 MyBatis-Plus 装配，另提供 MyBatis、MyBatis-Plus、JPA、Panache、R2DBC 五个独立入口。每个入口只有一种交易仓储，能从建档贯通分页、整批改价、下单、支付、取消和履约。Panache 必须在增强进程验证，R2DBC 订阅内绑定连接，取消回滚。
 - 聚合负责改价和库存规则。同一事务锁定报价、计算有效占用并检查整单总量。取消释放，失败不留主从记录或事件。同步实现必须只有一个 SPI。运行包与 HTTP 结果均须验证，三条维护线分别执行并记录结果。
+
+### 2026-12-16 三条维护线的 CI 与质量验收
+
+- 三条线的 push、PR 和手动 CI 均先用本线 JDK 和 Maven Wrapper 执行全量单测并打包。保留 30 分钟时限。每个消息作业独立使用 Ubuntu 和 Docker，依赖单测作业成功，45 分钟超时，禁用矩阵快速失败。独立定时工作流保持手动、路径和定时触发。
+- Kafka、RabbitMQ、ActiveMQ、Pulsar、NATS、SQS、Redis Stream、MQTT、RocketMQ 各一项。每项要求 Failsafe 报告中 Guice 装配与发布消费往返均成功。RabbitMQ 另验持久化失败后拒绝确认与重投，Redis Stream 另验待处理消息恢复。报告缺失、错配、失败、报错或跳过均阻断。继承的测试按最终执行类核对。
+- 本地全量验收从 clean 开始，启用 javalin-integration-tests 和 Sa-Token Redis 会话，覆盖生产模式启动、五种持久化及九个独立入口。保留 ONS、TDMQ、Mica MQTT 的既有环境限制。
+- 单独执行 quality 的 clean verify 和 SpotBugs 检查。核查 JaCoCo 执行数据、有效 XML 覆盖率、依赖检查的 HTML 与非空 JSON、SpotBugs XML 和分析错误。保持原有报告阈值，报告分析发现和验证限制。每周依赖更新的 CVSS 策略独立保留。

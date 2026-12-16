@@ -1,12 +1,12 @@
 package io.ddd4j.javalin.auth.oidc.it;
 
 import com.google.inject.AbstractModule;
+import com.google.inject.Inject;
 import com.google.inject.multibindings.Multibinder;
 import com.nimbusds.jose.util.JSONObjectUtils;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import io.ddd4j.core.health.ReadinessResult;
 import io.ddd4j.javalin.auth.oidc.Ddd4jOidcJavalinModule;
-import io.ddd4j.javalin.auth.oidc.NimbusOidcTokenVerifier;
 import io.ddd4j.javalin.auth.oidc.OidcHttpAuthentication;
 import io.ddd4j.javalin.auth.oidc.OidcProperties;
 import io.ddd4j.javalin.auth.oidc.OidcSubjectProvider;
@@ -57,6 +57,9 @@ class ProductionStartupAcceptanceIT {
     private static final String TOPIC = "ddd4j.production.acceptance";
     private static final AtomicReference<MQEvent> RECEIVED = new AtomicReference<>();
 
+    @Inject
+    private OidcSubjectProvider provider;
+
     @Test
     void shouldStartServeAndDrainProductionComposition() throws Exception {
         JdbcParticipant database = null;
@@ -75,7 +78,6 @@ class ProductionStartupAcceptanceIT {
                     .jwksUri(URI.create(issuer + "/protocol/openid-connect/certs"))
                     .audiences(Set.of("ddd4j-test-client"))
                     .build();
-            OidcSubjectProvider provider = new OidcSubjectProvider(new NimbusOidcTokenVerifier(oidc));
 
             RabbitMQProperties rabbitProperties = new RabbitMQProperties();
             rabbitProperties.setHost(rabbit.getHost());
@@ -103,8 +105,15 @@ class ProductionStartupAcceptanceIT {
             app.unsafe.routes.post("/production", context -> context.result("accepted"));
 
             assertThat(get(app, "/health/readiness", null, null).statusCode()).isEqualTo(200);
-            assertThat(post(app, token, "same-key").statusCode()).isEqualTo(200);
+            HttpResponse<String> accepted = post(app, token, "same-key");
+            assertThat(accepted.statusCode()).isEqualTo(200);
+            assertThat(accepted.body()).isEqualTo("accepted");
             assertThat(post(app, token, "same-key").statusCode()).isEqualTo(409);
+
+            // 拒绝访问不能占用幂等键，随后同键的合法请求仍应准确执行一次。
+            assertThat(post(app, "invalid", "retry-key").statusCode()).isEqualTo(401);
+            assertThat(post(app, token, "retry-key").statusCode()).isEqualTo(200);
+            assertThat(post(app, token, "retry-key").statusCode()).isEqualTo(409);
 
             MQEvent event = new MQEvent();
             event.setMsgId("production-" + System.nanoTime());
@@ -135,6 +144,7 @@ class ProductionStartupAcceptanceIT {
         return new AbstractModule() {
             @Override
             protected void configure() {
+                requestInjection(ProductionStartupAcceptanceIT.this);
                 Multibinder.newSetBinder(binder(), JavalinLifecycleParticipant.class)
                         .addBinding().toInstance(participant);
             }

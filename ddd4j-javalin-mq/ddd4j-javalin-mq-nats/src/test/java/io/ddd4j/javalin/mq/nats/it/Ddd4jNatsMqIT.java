@@ -53,7 +53,8 @@ class Ddd4jNatsMqIT {
         try (Connection connection = Nats.connect(server)) {
             connection.jetStreamManagement().addStream(StreamConfiguration.builder()
                     .name("DDD4J_IT")
-                    .subjects(TOPIC + ".>")
+                    // DDD4J 按原始主题收发，tag 由消费端过滤。子主题通配符不覆盖原始主题。
+                    .subjects(TOPIC)
                     .storageType(StorageType.File)
                     .build());
         }

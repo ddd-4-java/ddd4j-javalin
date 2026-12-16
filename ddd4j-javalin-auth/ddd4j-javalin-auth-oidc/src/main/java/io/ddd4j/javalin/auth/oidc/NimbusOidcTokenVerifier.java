@@ -1,15 +1,20 @@
 package io.ddd4j.javalin.auth.oidc;
 
+import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.KeySourceException;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.proc.BadJOSEException;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.proc.ConfigurableJWTProcessor;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import io.ddd4j.core.auth.AuthPrincipal;
 import io.ddd4j.kit.lang.StrKit;
+import lombok.extern.slf4j.Slf4j;
 
 import java.text.ParseException;
 import java.time.Instant;
@@ -25,6 +30,7 @@ import java.util.Set;
 /**
  * 基于 Nimbus JOSE + JWT 的 OIDC resource-server 验签器。
  */
+@Slf4j
 public final class NimbusOidcTokenVerifier implements OidcTokenVerifier {
 
     private final OidcProperties properties;
@@ -40,8 +46,10 @@ public final class NimbusOidcTokenVerifier implements OidcTokenVerifier {
     public NimbusOidcTokenVerifier(OidcProperties properties) {
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
         try {
+            DefaultResourceRetriever retriever = new DefaultResourceRetriever(properties.getJwksConnectTimeoutMs(),
+                    properties.getJwksReadTimeoutMs(), JWKSourceBuilder.DEFAULT_HTTP_SIZE_LIMIT);
             JWKSource<SecurityContext> source = JWKSourceBuilder.<SecurityContext>create(
-                    properties.getJwksUri().toURL()).retrying(true).build();
+                    properties.getJwksUri().toURL(), retriever).retrying(true).build();
             DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
             Set<JWSAlgorithm> algorithms = new HashSet<>();
             for (String algorithm : properties.getAllowedAlgorithms()) {
@@ -63,9 +71,11 @@ public final class NimbusOidcTokenVerifier implements OidcTokenVerifier {
             JWTClaimsSet claims = processor.process(token, null);
             validateClaims(claims);
             return mapPrincipal(claims);
-        } catch (com.nimbusds.jose.RemoteKeySourceException exception) {
+        } catch (KeySourceException exception) {
+            // JWKSourceBuilder 的取钥、解析和刷新异常均属于 KeySourceException。
+            log.debug("OIDC key source unavailable: {}", exception.getClass().getSimpleName());
             throw new OidcProviderUnavailableException("OIDC provider is unavailable", exception);
-        } catch (Exception exception) {
+        } catch (ParseException | BadJOSEException | JOSEException exception) {
             throw new OidcAuthenticationException("Bearer token is invalid", exception);
         }
     }

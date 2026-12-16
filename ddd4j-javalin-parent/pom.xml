@@ -187,12 +187,8 @@
                         <configuration>
                             <skip>false</skip>
                             <skipTests>false</skipTests>
-                            <!-- jacoco agent 路径直接写入 argLine，与 quality-jacoco-agent profile 的
-                                 ${argLine} 属性解耦，确保 integration-tests 独立激活时也有 jacoco -->
-                            <argLine>
-                                -javaagent:${user.home}/.m2/repository/org/jacoco/org.jacoco.agent/${jacoco.version}/org.jacoco.agent-${jacoco.version}-runtime.jar=destfile=${project.build.directory}/jacoco.exec
-                                -Xmx2048m -Dfile.encoding=UTF-8
-                            </argLine>
+                            <!-- 使用 ddd4j-parent 的 default-prepare-agent 在 initialize 阶段解析的实际路径。 -->
+                            <argLine>@{jacocoArgLine} -Xmx2048m -Dfile.encoding=UTF-8</argLine>
                         </configuration>
                     </plugin>
                     <plugin>

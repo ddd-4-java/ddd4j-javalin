@@ -33,6 +33,7 @@ import java.sql.Statement;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.List;
 import java.time.Instant;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,7 +57,8 @@ class OrderOutboxPostgresIT extends JavalinTestFixture {
     @SuppressWarnings("resource")
     // 本套用例会写入或清理表，其他维护线并行构建时必须使用独立数据库。
     private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer()
-            .withReuse(false).withUrlParam("connectTimeout", "5").withUrlParam("socketTimeout", "15");
+            .withReuse(false).withTmpFs(Map.of("/var/lib/postgresql/data", "rw,size=384m"))
+            .withUrlParam("connectTimeout", "5").withUrlParam("socketTimeout", "15");
 
     private static final AtomicBoolean SCHEMA_READY = new AtomicBoolean();
 
@@ -177,7 +179,7 @@ class OrderOutboxPostgresIT extends JavalinTestFixture {
         JdbcOrderTransactionPort transaction = new JdbcOrderTransactionPort(dataSource);
         JdbcOutboxPort outbox = new JdbcOutboxPort(transaction, JSON);
         OutboxMessage message = new OutboxMessage("retry-message", "retry-order", "RetryEvent",
-                java.util.Map.of("value", "retry"), Instant.now());
+                Map.of("value", "retry"), Instant.now());
         transaction.execute(() -> outbox.append(List.of(message)));
         AtomicInteger attempts = new AtomicInteger();
         OutboxPublisher publisher = new OutboxPublisher(outbox, ignored -> {

@@ -76,7 +76,8 @@ class Ddd4jNatsMqIT extends AbstractMqIntegrationTest<NatsProperties, NatsMQClie
         try (Connection connection = Nats.connect(props.getServers())) {
             connection.jetStreamManagement().addStream(StreamConfiguration.builder()
                     .name("DDD4J_IT")
-                    .subjects(topicName() + ".>")
+                    // DDD4J 按原始主题收发，tag 由消费端过滤。子主题通配符不覆盖原始主题。
+                    .subjects(topicName())
                     .storageType(StorageType.File)
                     .build());
         }

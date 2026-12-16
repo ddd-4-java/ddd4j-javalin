@@ -10,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,7 +37,9 @@ class OidcHttpAuthenticationTest {
             }
             return new AuthPrincipal().setLoginId("user-42");
         });
+        AtomicInteger completed = new AtomicInteger();
         app = Javalin.create();
+        app.after(context -> completed.incrementAndGet());
         OidcHttpAuthentication.register(app, provider, Collections.singleton("/public"));
         app.get("/public", context -> context.result("public"));
         app.get("/secure", context -> context.result(provider.getSubject().getLoginIdAsString()));
@@ -51,6 +54,7 @@ class OidcHttpAuthenticationTest {
         HttpResponse<String> allowed = get("/secure", "Bearer valid");
         assertEquals(200, allowed.statusCode());
         assertEquals("user-42", allowed.body());
+        assertEquals(5, completed.get(), "401 和 503 也必须执行请求清理");
     }
 
     private HttpResponse<String> get(String path, String authorization) throws Exception {

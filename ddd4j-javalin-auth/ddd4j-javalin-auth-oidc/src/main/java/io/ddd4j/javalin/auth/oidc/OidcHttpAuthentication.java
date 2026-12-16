@@ -29,6 +29,11 @@ public final class OidcHttpAuthentication {
         Objects.requireNonNull(provider, "provider must not be null");
         Set<String> allowed = Objects.isNull(publicPaths)
                 ? Collections.emptySet() : Collections.unmodifiableSet(new HashSet<>(publicPaths));
+        // 由框架跳过业务处理并保留 after 清理链，确保幂等租约和请求上下文都能释放。
+        app.exception(OidcAuthenticationException.class,
+                (exception, context) -> reject(context, 401, "UNAUTHORIZED"));
+        app.exception(OidcProviderUnavailableException.class,
+                (exception, context) -> reject(context, 503, "OIDC_PROVIDER_UNAVAILABLE"));
         app.beforeMatched(context -> authenticate(context, provider, allowed));
         app.afterMatched(OidcHttpAuthentication::closeScope);
     }
@@ -39,16 +44,9 @@ public final class OidcHttpAuthentication {
         }
         String authorization = context.header("Authorization");
         if (StrKit.isBlank(authorization) || !authorization.startsWith("Bearer ")) {
-            reject(context, 401, "UNAUTHORIZED");
-            return;
+            throw new OidcAuthenticationException("Bearer token is required");
         }
-        try {
-            context.attribute(SCOPE_ATTRIBUTE, provider.authenticate(authorization.substring("Bearer ".length())));
-        } catch (OidcProviderUnavailableException exception) {
-            reject(context, 503, "OIDC_PROVIDER_UNAVAILABLE");
-        } catch (OidcAuthenticationException exception) {
-            reject(context, 401, "UNAUTHORIZED");
-        }
+        context.attribute(SCOPE_ATTRIBUTE, provider.authenticate(authorization.substring("Bearer ".length())));
     }
 
     private static void closeScope(Context context) {
@@ -61,7 +59,6 @@ public final class OidcHttpAuthentication {
     private static void reject(Context context, int status, String code) {
         context.status(status)
                 .contentType("application/json")
-                .result("{\"code\":\"" + code + "\",\"message\":\"Authentication failed\"}")
-                .skipRemainingHandlers();
+                .result("{\"code\":\"" + code + "\",\"message\":\"Authentication failed\"}");
     }
 }

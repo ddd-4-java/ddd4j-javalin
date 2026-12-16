@@ -19,6 +19,8 @@ public final class OidcProperties {
 
     private final String issuer;
     private final URI jwksUri;
+    private final int jwksConnectTimeoutMs;
+    private final int jwksReadTimeoutMs;
     private final Set<String> audiences;
     private final Set<String> allowedAlgorithms;
     private final Duration clockSkew;
@@ -32,6 +34,11 @@ public final class OidcProperties {
             throw new IllegalArgumentException("audiences must not be empty");
         }
         requireTrustedJwksUri(jwksUri);
+        if (builder.jwksConnectTimeoutMs <= 0 || builder.jwksReadTimeoutMs <= 0) {
+            throw new IllegalArgumentException("JWKS connect and read timeouts must be positive");
+        }
+        this.jwksConnectTimeoutMs = builder.jwksConnectTimeoutMs;
+        this.jwksReadTimeoutMs = builder.jwksReadTimeoutMs;
         this.issuer = builder.issuer;
         this.audiences = immutableCopy(builder.audiences);
         this.allowedAlgorithms = immutableCopy(builder.allowedAlgorithms);
@@ -75,6 +82,8 @@ public final class OidcProperties {
     public static final class Builder {
         private String issuer;
         private URI jwksUri;
+        private int jwksConnectTimeoutMs = 2_000;
+        private int jwksReadTimeoutMs = 3_000;
         private Set<String> audiences = Collections.emptySet();
         private Set<String> allowedAlgorithms = Collections.singleton("RS256");
         private Duration clockSkew = Duration.ofSeconds(60);
@@ -96,6 +105,28 @@ public final class OidcProperties {
          */
         public Builder jwksUri(URI jwksUri) {
             this.jwksUri = jwksUri;
+            return this;
+        }
+
+        /**
+         * 设置每次获取 JWKS 的连接超时，默认 2000 毫秒。
+         *
+         * @param timeoutMs 正整数毫秒，禁止无限等待
+         * @return 当前构建器
+         */
+        public Builder jwksConnectTimeoutMs(int timeoutMs) {
+            this.jwksConnectTimeoutMs = timeoutMs;
+            return this;
+        }
+
+        /**
+         * 设置每次获取 JWKS 的读取超时，默认 3000 毫秒。
+         *
+         * @param timeoutMs 正整数毫秒，禁止无限等待
+         * @return 当前构建器
+         */
+        public Builder jwksReadTimeoutMs(int timeoutMs) {
+            this.jwksReadTimeoutMs = timeoutMs;
             return this;
         }
 

@@ -57,13 +57,7 @@ Spring Boot 同等的"开箱即用"体验。
 
 ## 跑集成测试
 
-```bash
-# 仅单元测试(默认 profile,无需 Docker daemon)
-mvn test
-
-# 集成测试(需要 Docker daemon,启动真容器)
-mvn -Pjavalin-integration-tests verify
-```
+[本地验收](#本地验收)包含全量命令、Redis 参数、消息用例和示例运行包检查。执行单测也需要 Docker。
 
 ## 模块结构
 
@@ -156,23 +150,45 @@ Maven 4。
 
 ## 生产就绪状态
 
-当前阶段： **internal beta**。三分支本地单元回归均通过，并分别完成 MySQL、三套 Keycloak 适配和 9 个可本地运行的 broker
-round-trip；远端 GitHub Actions 仍需推送后验收。
+当前阶段为 **internal beta**。按目标提交分别核对 GitHub Actions、本地全量验证和质量报告。生产环境的凭据、外部消息服务、正式制品与部署仍需单独验收。
 
-2026-08-16 实施了三项生产就绪改进：
+### GitHub Actions
 
-| 改进项                     | 说明                                                                            | 状态                 |
-|----------------------------|---------------------------------------------------------------------------------|----------------------|
-| **CI workflows**           | GitHub Actions 自动化 build + test + quality                                    | 已实施（待推送验证） |
-| **Quality profile**        | Jacoco 覆盖率（骨架就位，agent 注入点待修）+ OWASP 漏洞扫描 + SpotBugs 手动分析 | 部分实施             |
-| **Release profile + 文档** | GPG 签名发布配置 + 发布工程演练手册                                             | 已实施               |
+三条维护线的推送、PR 和手动 CI 都先用对应分支的 JDK 与 Maven Wrapper 执行 `clean package`，再由九个独立的 Docker 作业执行 `clean verify`。单测和打包限时 30 分钟，每个消息作业限时 45 分钟，单项失败不取消其他作业。独立的 `Integration Tests` 工作流还保留手动、工作流文件变更和每周定时触发。
 
-**剩余阻塞项**（首个正式版发布前必须解决）：
+Kafka、RabbitMQ、ActiveMQ、Pulsar、NATS、SQS、Redis Stream、MQTT、RocketMQ 均须通过 Guice 装配和发布消费往返。RabbitMQ 还须验证拒绝确认和重投，Redis Stream 还须验证待处理消息恢复。缺少报告、错配、缺少具名用例、失败或跳过均会阻断对应作业。
 
-1. 三分支本地提交尚未推送，GitHub Actions 尚无最终 SHA 验收结果。
-2. ddd4j 3.0.x 远端 Verify/Deploy 仍需恢复，之后补做空白 Maven 本地仓库消费验证。
+### 本地验收
 
-详见 [RELEASE.md](RELEASE.md) 和 [生产就绪设计文档](docs/superpowers/specs/2026-08-16-production-readiness-design.md)。
+先准备可用的 Docker、Maven 私服配置和仅供测试的本地 Redis。设置 `TEST_REDIS_PORT` 为该实例的端口。JPA 单测也会启动 MySQL 容器。
+
+```bash
+python3 -B -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/check_no_records.py
+./mvnw -B -ntp clean verify -Pjavalin-integration-tests \
+  -DskipTests=false -Dsurefire.skip=false -DskipITs=false \
+  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}" -Dddd4j.test.satoken.session=true
+python3 scripts/verify_mq_it.py
+python3 scripts/verify-catalog-samples.py --reports
+```
+
+单独检查一个消息模块时，例如 Kafka，可用 `-pl :ddd4j-javalin-mq-kafka -am` 限定上述 Maven 命令，再执行 `python3 scripts/verify_mq_it.py --broker kafka`。全量执行还会验证生产模式启动和九个交易示例入口。ONS、TDMQ 需要外部云服务，Mica MQTT 有已登记的客户端缺陷，三者保留原有禁用标记。
+
+### 质量报告
+
+在保存集成测试报告后单独执行以下命令。这里使用每周依赖检查的扫描器版本。可通过环境变量 `NVD_API_KEY` 提供 API 密钥，或使用 Dependency-Check 的 `nvdDatafeedUrl` 指定 NVD 数据源。不同主版本的扫描器需使用独立的缓存目录。
+
+```bash
+./mvnw -B -ntp clean verify -Pquality -Ddependency-check.version=13.0.0 \
+  -DskipTests=false -Dsurefire.skip=false \
+  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}" -Dddd4j.test.satoken.session=true
+```
+
+在执行测试的模块核查 `target/jacoco.exec` 和 `target/site/jacoco/jacoco.xml`。在包含生产代码的模块核查 `target/spotbugsXml.xml`，并核对 `target/dependency-check/` 下的 HTML、JSON 和依赖清单。未执行测试的模块不能按已覆盖计算。
+
+`quality` 保留 SpotBugs 的 Max / Low 分析设置和报告模式。OWASP 分析异常阻断构建，既有 `failBuildOnCVSS=11` 仅报告漏洞。每周依赖维护另按 [分支策略](.github/dependency-policy.json) 的 CVSS 7 阈值检查。查看构建结果时须同时审查发现项和数据源可用性。
+
+正式发布前仍需核对上游 DDD4J 对应版本的 Verify / Deploy 与空 Maven 仓库消费结果。详见 [发布手册](RELEASE.md) 和 [生产就绪设计](docs/superpowers/specs/2026-08-16-production-readiness-design.md)。
 
 ## 详细文档
 

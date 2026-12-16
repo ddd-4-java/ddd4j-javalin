@@ -70,6 +70,7 @@ jobs:
           if size < 50:
               print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
               exit(1)
+          os.chmod(target, 0o600)
           ElementTree.parse(target)
           if '2624322-snapshot-3EoOv3' not in content:
               print('::error::settings.xml does not reference 2624322-snapshot-3EoOv3')
@@ -92,8 +93,14 @@ jobs:
 
 
       # Resolve snapshots once and build independent modules on two workers.
+      - name: Check matrix contracts and Java type policy
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/check_no_records.py
+          python3 scripts/verify-catalog-samples.py
+
       - name: Run unit tests and verify packaging
-        run: ./mvnw -U -B -ntp -T 2 -DskipTests=false -Dsurefire.skip=false clean package
+        run: ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -T 2 clean package
 
   infrastructure-integration:
     name: Testcontainers infrastructure integration
@@ -143,14 +150,21 @@ jobs:
           umask 077
           python3 -c "
           import os
+          from xml.etree import ElementTree
           content = os.environ.get('MAVEN_SETTINGS_XML', '')
           target = os.path.expanduser('~/.m2/settings.xml')
-          with open(target, 'w') as f:
-              f.write(content)
-          if '2624322-snapshot-3EoOv3' not in content:
-              print('::error::settings.xml missing Aliyun config')
+          with open(target, 'w') as settings_file:
+              settings_file.write(content)
+          size = os.path.getsize(target)
+          if size < 50:
+              print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
               exit(1)
-          print('Settings written OK')
+          os.chmod(target, 0o600)
+          ElementTree.parse(target)
+          if '2624322-snapshot-3EoOv3' not in content:
+              print('::error::settings.xml missing Aliyun snapshot repository')
+              exit(1)
+          print('Maven settings validated')
           "
 
       - name: Clear stale SNAPSHOT metadata cache
@@ -164,7 +178,9 @@ jobs:
 
       - name: "Run IT: ${{ matrix.broker }}"
         run: >-
-          mvn -U -Denforcer.skip=true -B verify
+          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -DskipITs=false
           -Pjavalin-integration-tests
-          -pl ${{ matrix.module }}
-          -am
+          -pl "${{ matrix.module }}" -am clean verify
+
+      - name: Require broker-specific Failsafe scenarios
+        run: python3 scripts/verify_mq_it.py --broker "${{ matrix.broker }}"

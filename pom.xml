@@ -68,6 +68,8 @@
              （继承链存在字面量 argLine，configuration 合并不可靠，property 拼接 100% 生效） -->
         <jacoco.version>0.8.12</jacoco.version>
         <jacoco.agent.argLine></jacoco.agent.argLine>
+        <!-- Testcontainers 1.20.6 默认请求 Docker API 1.32。仅为测试 JVM 指定兼容版本。 -->
+        <testcontainers.docker.api.version>1.40</testcontainers.docker.api.version>
         <!-- Javadoc 门禁：默认全量强校验（doclint all 含 missing 缺失注释组 + failOnWarnings + failOnError）。
              父 POM 默认 failOnError=false 会把校验异常吞掉导致门禁假绿，此处必须显式置 true；
              -Djavadoc.failOnWarning=false / -Djavadoc.failOnError=false / -Djavadoc.doclint=...
@@ -269,6 +271,9 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
                     <configuration>
+                        <systemPropertyVariables>
+                            <api.version>${testcontainers.docker.api.version}</api.version>
+                        </systemPropertyVariables>
                         <!-- 单元测试默认执行；Testcontainers IT 由 javalin-integration-tests profile 控制。 -->
                         <argLine>${jacoco.agent.argLine} -Xmx1024m -Dfile.encoding=UTF-8</argLine>
                         <additionalClasspathElements>
@@ -280,6 +285,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
+                    <configuration>
+                        <systemPropertyVariables>
+                            <api.version>${testcontainers.docker.api.version}</api.version>
+                        </systemPropertyVariables>
+                    </configuration>
                 </plugin>
                 <!-- https://mvnrepository.com/artifact/org.apache.maven.plugins/maven-jar-plugin -->
                 <plugin>

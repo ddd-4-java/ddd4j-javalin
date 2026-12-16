@@ -6,8 +6,7 @@
 #   the Aliyun private Maven repository; credentials/settings come from the
 #   org secret MAVEN_SETTINGS_XML (written to ~/.m2/settings.xml).
 # - The pinned Maven 3 wrapper runs all unit tests and builds the packages in one reactor.
-# - The javalin-integration-tests profile is NOT activated here; only *Test.java
-#   files run (no Docker / Testcontainers needed).
+# - The JPA sample unit tests use a MySQL container. Failsafe ITs run during verify.
 
 name: CI
 

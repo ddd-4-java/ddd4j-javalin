@@ -5,8 +5,7 @@
 # - ddd4j core dependencies (io.ddd4j:*:2.0.x.20260630-SNAPSHOT) resolve from
 #   the Aliyun private Maven repository; credentials/settings come from the
 #   org secret MAVEN_SETTINGS_XML (written to ~/.m2/settings.xml).
-# - Root pom.xml has surefire <skip>true</skip> by default. We override with
-#   -DskipTests=false -Dsurefire.skip=false to actually run unit tests.
+# - The pinned Maven 3 wrapper runs all unit tests and builds the packages in one reactor.
 # - The javalin-integration-tests profile is NOT activated here; only *Test.java
 #   files run (no Docker / Testcontainers needed).
 
@@ -74,12 +73,6 @@ jobs:
           print('Maven settings validated')
           "
 
-      # ── 4. Unit tests (Maven 3) ───────────────────────────────────────
-      # Root pom disables surefire by default (<skip>true</skip>), so we
-      # must explicitly re-enable it.
-      - name: Run unit tests
-        run: mvn -U -Denforcer.skip=true -B test -DskipTests=false -Dsurefire.skip=false
-
-      # ── 5. Package verification (no tests) ────────────────────────────
-      - name: Verify packaging
-        run: mvn -U -Denforcer.skip=true -B package -DskipTests -DskipITs
+      # Resolve snapshots once and build independent modules on two workers.
+      - name: Run unit tests and verify packaging
+        run: ./mvnw -U -B -ntp -T 2 -DskipTests=false -Dsurefire.skip=false clean package

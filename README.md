@@ -98,14 +98,16 @@ ddd4j-javalin/
 │   └── ddd4j-javalin-extension-{akka,excel,jackson,monitor,pf4j}   # 仍为空
 ├── ddd4j-javalin-parent                 # Sample parent
 └── ddd4j-javalin-samples/               # 示例
-    ├── ddd4j-javalin-sample-catalog                 # 商品交易、CQRS、Sa-Token、Shiro
-    ├── ddd4j-javalin-sample-panache                 # 独立 Quarkus 增强包，内嵌 Javalin
+    ├── ddd4j-javalin-sample-{client,domain,app,adapter-http,bootstrap,testkit}
+    ├── ddd4j-javalin-sample-infrastructure-{common,jpa,mybatis,mybatisplus,panache,r2dbc}
+    ├── ddd4j-javalin-sample-{basic,cqrs,satoken,shiro}
+    ├── ddd4j-javalin-sample-{jpa,mybatis,mybatisplus,panache,r2dbc}
     ├── ddd4j-javalin-sample-order-outbox            # 内存与 PostgreSQL 两套装配
     ├── ddd4j-javalin-sample-mybatis-testcontainers  # MyBatis-Plus 真实数据库回归
     └── ddd4j-javalin-sample-auth-{satoken,security,shiro}
 ```
 
-从[商品交易示例](ddd4j-javalin-samples/README.md)开始。指南包含四种启动方式、JPA、Panache、R2DBC、分页、批量改价、库存、
+从[商品交易示例](ddd4j-javalin-samples/README.md)开始。指南包含四种业务模式、JPA、MyBatis、MyBatis-Plus、Panache、R2DBC、分页、批量改价、库存、
 租户隔离、事务回滚、事件与投影验证，以及旧版 Outbox 共享源码的来源。
 
 ## 一键启动

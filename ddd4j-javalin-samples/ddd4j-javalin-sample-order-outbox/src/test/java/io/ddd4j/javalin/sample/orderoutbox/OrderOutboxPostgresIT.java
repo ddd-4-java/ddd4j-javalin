@@ -36,6 +36,7 @@ import java.sql.Statement;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.time.Instant;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,7 +67,8 @@ class OrderOutboxPostgresIT extends JavalinTestFixture {
     @Container
     // 本套用例会写入或清理表，其他维护线并行构建时必须使用独立数据库。
     private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer()
-            .withReuse(false).withUrlParam("connectTimeout", "5").withUrlParam("socketTimeout", "15");
+            .withReuse(false).withTmpFs(Map.of("/var/lib/postgresql/data", "rw,size=384m"))
+            .withUrlParam("connectTimeout", "5").withUrlParam("socketTimeout", "15");
 
     private static final AtomicBoolean SCHEMA_READY = new AtomicBoolean();
 

@@ -1,8 +1,8 @@
 # Javalin 商品交易示例
 
-从 [CatalogApplication](ddd4j-javalin-sample-catalog/src/main/java/io/ddd4j/javalin/sample/catalog/CatalogApplication.java) 开始。四种模式运行同一套商品与订单业务。第一次建议先跑 `plain`，再切换 `cqrs` 观察写入与查询之间的差别，最后对照两种会话引擎。
+先用一个进程完成商品建档、下单和履约，再换持久化入口重复同一组请求。每个运行包只包含一种商品和订单仓储。首次阅读建议从 [CatalogApplication](ddd4j-javalin-sample-bootstrap/src/main/java/io/ddd4j/javalin/sample/bootstrap/CatalogApplication.java)、[JavalinCatalogRoutes](ddd4j-javalin-sample-adapter-http/src/main/java/io/ddd4j/javalin/sample/adapter/http/javalin/JavalinCatalogRoutes.java) 和 [CatalogService](ddd4j-javalin-sample-app/src/main/java/io/ddd4j/javalin/sample/app/CatalogService.java) 开始。
 
-| 第一个启动参数 | 交易入口 | 租户来源 | 观察重点 |
+| 模式 | 交易入口 | 租户来源 | 观察重点 |
 | --- | --- | --- | --- |
 | `plain` | `CatalogApi` | 单个 `X-Tenant-Id` | 商品与 SKU 同一事务、金额使用分、支付重试、取消与履约 |
 | `cqrs` | `CatalogCqrs` 加 `JavalinCommandBus` | 单个 `X-Tenant-Id` | 写模型提交后显式重建投影，查询只读取投影 |
@@ -16,24 +16,30 @@
 从 `ddd4j-javalin` 根目录执行。使用 JDK 17、仓库的 Maven 3 Wrapper、能解析 DDD4J 1.0.x SNAPSHOT 的 Maven 配置、本地 Docker 和 OpenSSL。
 
 ```bash
-./mvnw -U -pl :ddd4j-javalin-sample-catalog -am package -DskipTests=false -Dsurefire.skip=false
-demo=ddd4j-javalin-samples/ddd4j-javalin-sample-catalog
-bash "$demo/run-local.sh" plain 7070
+demo=ddd4j-javalin-samples
+./mvnw -pl :ddd4j-javalin-sample-basic -am clean package -DskipTests=false -Dsurefire.skip=false
+bash "$demo/run-local.sh" basic 7070
 ```
 
-[run-local.sh](ddd4j-javalin-sample-catalog/run-local.sh) 生成临时数据库口令，启动独立的 `mysql:8.0.36` 容器并等待数据库可查询。MySQL 端口只映射到本机随机端口。数据目录放在上限为 768 MiB 的内存盘上。按 Ctrl+C 停服并删除本次演示容器。每次重跑脚本都是新库。认证模式会要求输入两个不同的临时口令。
+[run-local.sh](run-local.sh) 只在本机启动一次性 `mysql:8.0.36`。数据库凭据随机生成，数据目录使用上限 768 MiB 的内存盘。脚本等待数据库能执行查询再启动应用。按 Ctrl+C 关闭进程并移除本次容器。认证模式会要求输入两个不同的临时口令。不要开启 Shell 命令跟踪。
 
-若已有本机**专用空演示库** `ddd4j_catalog`，可在当前终端配置 `CATALOG_JDBC_URL`、`CATALOG_DB_USER`、`CATALOG_DB_PASSWORD`。认证模式还需 `CATALOG_WRITER_PASSWORD` 和 `CATALOG_READER_PASSWORD`。请使用安全的环境变量注入方式。共享 `CatalogDatabase` 会补建缺失的表，禁止连接业务数据库。用同一演示库重启可观察数据库与内存投影的不同生命周期。
+`basic`、`cqrs`、`satoken`、`shiro` 四个入口都选用 MyBatis-Plus。要运行后两节，先把对应模块一并打包。
 
 ```bash
-java -cp "$demo/target/classes:$demo/target/lib/*" io.ddd4j.javalin.sample.catalog.CatalogApplication cqrs 7070
+./mvnw -pl :ddd4j-javalin-sample-cqrs,:ddd4j-javalin-sample-satoken,:ddd4j-javalin-sample-shiro -am package
 ```
 
-打包阶段仅把运行依赖复制到 `target/lib`，保留上游 `META-INF/services` 中的支付幂等策略。缺少数据库设置、误选其他库名、模式或端口非法均拒绝启动。启动失败先核对 JDK、Maven SNAPSHOT 和数据库连接，再检查端口是否占用。
+若要观察重启后重建投影，单独注入一次性演示库的 `CATALOG_JDBC_URL`、`CATALOG_DB_USER` 和 `CATALOG_DB_PASSWORD`，再直接运行启动类。仅允许本机 MySQL 库 `ddd4j_catalog`，启动时会建立缺少的表。禁止连接业务数据库。口令由环境注入，认证模式还需 `CATALOG_WRITER_PASSWORD` 和 `CATALOG_READER_PASSWORD`。
+
+```bash
+demo=ddd4j-javalin-samples
+target="$demo/ddd4j-javalin-sample-cqrs/target"
+java -cp "$target/classes:$target/lib/*" io.ddd4j.javalin.sample.start.CqrsApplication 7070
+```
 
 ## 2. 普通交易
 
-另开终端执行。`/health/liveness` 表明进程存活，`/health/readiness` 包含连接池真实取连接与有效性检查，返回 200 或 503。
+另开终端执行。`/health/liveness` 表明进程存活，`/health/readiness` 检查同步连接可用性或执行响应式查询，返回 200 或 503。
 
 ```bash
 host=http://127.0.0.1:7070
@@ -72,39 +78,26 @@ curl -i -H 'X-Tenant-Id: south' "$api/goods/G1"
 
 G2 复用已存在的 SKU 编码，返回 409。随后查 G2 应得 404，可验证先插入的商品主行已回滚。另一租户查询 G1 也应得 404。
 
-## 3. 在三种持久化实现上运行商品管理
+## 3. 独立运行五种持久化
 
-`CATALOG_STORE` 决定管理请求的事务实现。第一个启动参数决定交易端点和身份来源。这两个选择可以组合。每轮只启动一个进程，换存储时先停掉上一轮。
+每次选一个 `store`，停止前一进程后再切换。普通入口使用 `target/classes` 和 `target/lib/*`。Panache 入口由 Quarkus 在打包时增强，启动脚本执行 `target/quarkus-app/quarkus-run.jar`。两类包都使用 Javalin 提供 HTTP 服务。
 
-| 存储 | 商品写入 | 资源与失败处理 |
+```bash
+demo=ddd4j-javalin-samples
+store=jpa   # 也可选 mybatis、mybatisplus、panache、r2dbc
+./mvnw -pl ":ddd4j-javalin-sample-$store" -am clean package -DskipTests=false -Dsurefire.skip=false
+bash "$demo/run-local.sh" "$store" 7070
+```
+
+| 入口 | 交易会话 | 跟读重点 |
 | --- | --- | --- |
-| `jpa`（默认） | [JpaCatalogStore](ddd4j-javalin-sample-catalog/src/main/java/io/ddd4j/javalin/sample/catalog/JpaCatalogStore.java) 在 `JpaTransactionTemplate` 中执行带租户条件的 JPQL 和悲观写锁 | 与交易共用 Hikari 数据源。结束时先关闭实体管理器工厂，再关闭池 |
-| `panache` | [PanacheCatalogStore](ddd4j-javalin-sample-panache/src/main/java/io/ddd4j/javalin/sample/catalog/PanacheCatalogStore.java) 使用增强的 `PanacheRepositoryBase.find().withLock()` 和 `PanacheTransactions.requiringNew` | 独立 Quarkus 进程内嵌 Javalin。CDI 仓储必须加入 JTA，数据源地址须与交易库相同 |
-| `r2dbc` | [R2dbcCatalogStore](ddd4j-javalin-sample-catalog/src/main/java/io/ddd4j/javalin/sample/catalog/R2dbcCatalogStore.java) 使用 `r2dbc-mysql`、`R2dbcTransactions`、`FOR UPDATE` 和 Javalin `future` | 每次订阅使用一个连接。失败或取消触发回滚。上限 6 个并发维护事务，超时 12 秒，超限返回 503 |
+| `mybatis` | [MybatisTradeSession](ddd4j-javalin-sample-infrastructure-mybatis/src/main/java/io/ddd4j/javalin/sample/infrastructure/mybatis/MybatisTradeSession.java) | 从接口到 Mapper，商品主行、规格及订单明细在同一会话提交 |
+| `mybatisplus` | [MybatisPlusTradeSession](ddd4j-javalin-sample-infrastructure-mybatisplus/src/main/java/io/ddd4j/javalin/sample/infrastructure/mybatisplus/MybatisPlusTradeSession.java) | 通过租户绑定的仓储执行聚合写入，批量改价只更新变化的规格 |
+| `jpa` | [JpaTradeSession](ddd4j-javalin-sample-infrastructure-jpa/src/main/java/io/ddd4j/javalin/sample/infrastructure/jpa/JpaTradeSession.java) | Hibernate 实体映射、悲观锁、事务内回滚与资源关闭 |
+| `panache` | [PanacheTradeSession](ddd4j-javalin-sample-infrastructure-panache/src/main/java/io/ddd4j/javalin/sample/infrastructure/panache/PanacheTradeSession.java) | Quarkus CDI 和 JTA，增强后的仓储负责商品与订单，宿主校验数据源一致性 |
+| `r2dbc` | [R2dbcTradeSession](ddd4j-javalin-sample-infrastructure-r2dbc/src/main/java/io/ddd4j/javalin/sample/infrastructure/r2dbc/R2dbcTradeSession.java) | 每次订阅绑定响应式事务，取消回滚并释放行锁，Javalin 异步写回 |
 
-同一笔维护请求只走一个后端。商品创建、单笔查询、下单、支付、取消、履约沿用本版本的 MyBatis 交易仓储。R2DBC 的响应式边界是商品维护和分页，传统交易仍为同步请求。三条路径都使用同一专用库中的 `goods_spu`、`goods_sku`、`trade_order`、`trade_order_item`。启动和就绪探测同时核对交易连接及所选后端的表访问。
-
-在仓库根目录执行以下任一普通启动命令。依赖先按第 1 节打包。
-
-```bash
-demo=ddd4j-javalin-samples/ddd4j-javalin-sample-catalog
-CATALOG_STORE=jpa bash "$demo/run-local.sh" plain 7070
-# 停止上一轮后再执行
-CATALOG_STORE=r2dbc bash "$demo/run-local.sh" plain 7070
-```
-
-### 启动 Panache
-
-[增强应用](ddd4j-javalin-sample-panache/pom.xml) 使用可选的 `catalog-panache` 配置单独构建，默认 53 个模块的运行时无需装配 JTA。先将当前分支的宿主安装到本地 Maven 仓库，再用同一个仓库构建 Quarkus 应用。改过宿主后须重新执行这两步。以下命令只做本地构建。
-
-```bash
-./mvnw -pl :ddd4j-javalin-sample-catalog -am install -DskipTests=false -Dsurefire.skip=false \
-  -Pjavalin-integration-tests -Dit.test=CatalogHttpIT -Dfailsafe.failIfNoSpecifiedTests=false
-./mvnw -Pcatalog-panache -pl :ddd4j-javalin-samples,:ddd4j-javalin-sample-panache clean verify
-CATALOG_STORE=panache bash ddd4j-javalin-samples/ddd4j-javalin-sample-catalog/run-local.sh plain 7070
-```
-
-普通类路径缺少增强服务时启动失败。适配器不自动切换存储。独立启动增强包时设置 `CATALOG_STORE=panache`、`CATALOG_MODE`、`CATALOG_PORT` 和第 1 节列出的演示库变量。请勿另行覆盖 Quarkus 数据源。
+五种入口默认走普通交易。可以用 `CATALOG_MODE=cqrs bash "$demo/run-local.sh" jpa 7070` 组合模式和引擎。也可沿用 `CATALOG_STORE=jpa bash "$demo/run-local.sh" plain 7070` 的参数形式。不要同时指定不一致的入口和存储。打包时使用 `clean` 可清除旧依赖，防止残留的 SPI 文件被加载。
 
 ### 复现分页、改价回滚、限量与取消
 
@@ -153,7 +146,8 @@ curl -fsS "${headers[@]}" "$api/orders/AFTER"
 - 分页从 1 开始，默认每页 20 个父记录，上限 100，偏移不得超过 2147483647。按主键倒序分页后再关联规格或明细，响应含 `current`、`size`、`total` 和 `records`。批量查询按商品编码升序。CQRS 的订单分页读业务表，单笔详情读显式投影。
 - 批量编码、增加规格、批量价格每次接受 1 至 100 项。价格为非负整数分。重复 JSON 键、越界金额、删除最后一个规格返回 400。规格不存在或归属不符返回 404。冲突时整批回滚。
 - `LIMITED` 需要非负整数 `stockLimit`，代表累计可售上限。`occupied` 汇总本租户、本规格未删除且未取消的订单明细。`UNLIMITED` 不限量，`UNSET` 暂停报价，两者均省略上限且 `available` 为 null。库存不等于仓库实物余额。没有额外仓储、补货或退款入库假设。
-- [StockTransactions](ddd4j-javalin-sample-catalog/src/main/java/io/ddd4j/javalin/sample/catalog/StockTransactions.java) 在报价时锁住商品和规格，保存明细后复核合计。超限时事务回滚并返回 409。两个并发请求争最后两份时只有一笔能提交。订单事件只在交易提交后发布。
+- [GoodsSpu](ddd4j-javalin-sample-domain/src/main/java/io/ddd4j/javalin/sample/domain/goods/model/GoodsSpu.java) 负责改价及库存模式，[GoodsSkuOffer](ddd4j-javalin-sample-domain/src/main/java/io/ddd4j/javalin/sample/domain/goods/model/GoodsSkuOffer.java) 在订单写入前累计同一 SKU 的所有行。下单先按规格编码排序去重后锁定报价，保留请求中各明细的原有行号。限量下单在事务内读取有效订单占用后检查余量。并发争最后两份时只能提交一笔。若上限低于已占用数量，设置库存也会返回 409。
+- 新增规格时，单次请求内部的重复编码返回 400，与现有商品规格冲突返回 409。订单按首次支付的幂等键和金额核对，履约后重试仍返回原确认回执，换键或改金额返回 409。
 
 ## 4. CQRS 读写分离
 
@@ -213,76 +207,58 @@ PY
 
 `writer` 属于 north，可读写。`reader` 属于 south，只能读本租户。无会话、错口令及已退出会话均为 401，越权写入和伪造租户头为 403，跨租户查询对方商品返回 404。登录时传入的客户端租户或角色不会成为服务端授权依据。
 
-## 6. 模块与调用链
+## 6. 从请求跟到事务
 
 ```mermaid
 flowchart TD
-    A[CatalogApplication] --> B[Ddd4jJavalinApplication + Guice]
-    B --> C[CatalogPool 创建连接池]
-    C --> D[StockTransactions 组装共享交易服务与下单事务]
-    D --> E[CatalogRoutes]
-    E --> F{身份与权限}
-    F -->|拒绝| G[400 / 401 / 403]
-    F -->|通过| H[CatalogApi 或 CatalogCqrs]
-    F -->|维护| S{CATALOG_STORE}
-    S --> P[JPA 或 Panache 或 R2DBC]
-    P -->|失败| R[回滚全部变更]
-    P -->|成功| Q[提交后响应]
-    H --> I[CatalogService 与 TradeSession]
-    I --> J[MyBatis 商品与订单主从表]
-    J -->|唯一键冲突或库存不足| K[回滚并返回 409]
-    J -->|提交| L[Guice 领域事件]
-    H --> M[显式重建 CatalogOrderView]
-    D -->|启动失败| N[Runtime 逆序关闭连接池与已启动组件]
-    B -->|停止| N
+    A[独立启动模块] --> B[bootstrap 装配 Javalin 和认证]
+    B --> C[adapter-http 检查租户、权限和请求]
+    C --> D[app 命令或查询]
+    D --> E[domain 聚合与仓储接口]
+    E --> F{运行包选定的仓储}
+    F --> G[MyBatis / MyBatis-Plus / JPA / Panache]
+    F --> H[R2DBC]
+    G --> I{事务结果}
+    H --> I
+    I -->|成功| J[提交后发布领域事件并响应]
+    I -->|异常或取消| K[回滚并释放连接]
 ```
 
-| 上游参考 | 本线装配及边界 |
+本仓从 DDD4J 2.0.x 当前工作区复制了 12 个共享模块，前缀改为 `ddd4j-javalin-sample-`，包改为 `io.ddd4j.javalin.sample`。应用和测试在本仓独立编译。只保留 Javalin 需要的 Web 适配和认证装配，原项目的 Spring、JAX-RS、Micronaut、Vert.x、Servlet 测试服务器及外部消息服务联调留在上游。原有独立 Outbox 示例的来源见文末。
+
+| 改动目标 | 模块和阅读位置 |
 | --- | --- |
-| `ddd4j-sample-client`、`domain`、`app` | 当前 1.0.x 的 `ddd4j-sample-order-domain` 和 `-application` 提供命令、查询、聚合、明细、服务和投影。 |
-| `ddd4j-sample-bootstrap`、`adapter-http`、`testkit` | 本线使用 `-order-start`、`-order-adapter`、`-order-testkit`。路由只提取输入，响应透传 `Reply` 的 HTTP 状态与 JSON。集成测试使用 `SampleHttpTransport`。 |
-| `infrastructure-common`、`infrastructure-mybatis` | 本线 `-order-jdbc` 中的 `CatalogDatabase` 创建 Mapper，管理租户上下文及事务。主从写入共享 SqlSession。 |
-| `infrastructure-mybatisplus` | `sample-mybatis-testcontainers` 通过 `ddd4j-javalin-data-mybatisplus` 装配用户聚合仓储，见下文。商品交易使用 MyBatis。 |
-| `infrastructure-jpa`、`infrastructure-panache`、`infrastructure-r2dbc` | 三种存储共用 `CatalogMaintenance` 和 `CatalogPages`，只在连接、锁和事务处使用各框架 API。 |
-| `ddd4j-sample-quarkus`、`-cqrs`、`-satoken`、`-shiro` | 分别对应四种模式。HTTP 入口由 Javalin 注册，Guice 创建服务，宿主管理资源和请求上下文。 |
+| 加一个请求或响应字段 | `client` 中的 [CreateGoodsSpuCmd](ddd4j-javalin-sample-client/src/main/java/io/ddd4j/javalin/sample/client/command/CreateGoodsSpuCmd.java)、[StockVO](ddd4j-javalin-sample-client/src/main/java/io/ddd4j/javalin/sample/client/vo/StockVO.java) 与 `adapter-http` 中的 [CatalogResponse](ddd4j-javalin-sample-adapter-http/src/main/java/io/ddd4j/javalin/sample/adapter/http/response/CatalogResponse.java) |
+| 新增业务规则 | `domain` 中的 [GoodsSpu](ddd4j-javalin-sample-domain/src/main/java/io/ddd4j/javalin/sample/domain/goods/model/GoodsSpu.java)、[TradeOrder](ddd4j-javalin-sample-domain/src/main/java/io/ddd4j/javalin/sample/domain/trade/model/TradeOrder.java) 与 `app` 中的 [CatalogService](ddd4j-javalin-sample-app/src/main/java/io/ddd4j/javalin/sample/app/CatalogService.java)、[ReactiveCatalogService](ddd4j-javalin-sample-app/src/main/java/io/ddd4j/javalin/sample/app/ReactiveCatalogService.java) |
+| 修改存储或事务策略 | `infrastructure-common` 中的 [CatalogDatabase](ddd4j-javalin-sample-infrastructure-common/src/main/java/io/ddd4j/javalin/sample/infrastructure/CatalogDatabase.java)、[CatalogSchema](ddd4j-javalin-sample-infrastructure-common/src/main/java/io/ddd4j/javalin/sample/infrastructure/CatalogSchema.java) 及第 3 节五个 `infrastructure-*` 模块 |
+| 接入启动生命周期 | `bootstrap` 中的 [CatalogRuntime](ddd4j-javalin-sample-bootstrap/src/main/java/io/ddd4j/javalin/sample/bootstrap/CatalogRuntime.java)、[ReactiveCatalogRuntime](ddd4j-javalin-sample-bootstrap/src/main/java/io/ddd4j/javalin/sample/bootstrap/ReactiveCatalogRuntime.java)、[CatalogApplication](ddd4j-javalin-sample-bootstrap/src/main/java/io/ddd4j/javalin/sample/bootstrap/CatalogApplication.java) |
+| 增加跨引擎回归断言 | `testkit` 中的 [CatalogScenarios](ddd4j-javalin-sample-testkit/src/main/java/io/ddd4j/javalin/sample/testkit/CatalogScenarios.java)，以及 `bootstrap` 的 [CatalogHttpIT](ddd4j-javalin-sample-bootstrap/src/test/java/io/ddd4j/javalin/sample/bootstrap/CatalogHttpIT.java) |
 
-### 上游示例与各线差异
-
-| Javalin 分支 | 宿主 | DDD4J 分支与比对提交 | Quarkus 增强平台 | 路由与持久化差异 |
+| 维护线 | JDK / Maven | DDD4J | Quarkus | 适配点 |
 | --- | --- | --- | --- | --- |
-| 6.7.x | 6.7.0 · JDK 17 · Maven 3 | 1.0.x · `a3f08750d` | 1.13.7.Final | `config.router.mount`，独立 Panache 使用 javax，普通 JPA 使用 Jakarta，原生查询通过 Hibernate Session 共用 |
-| 7.1.x | 7.1.0 · JDK 17 · Maven 3 | 2.0.x · `3b10d83da` | 3.40.1.2 | `config.routes`，Jakarta，显式 Maven 父坐标 |
-| 7.2.x | 7.2.3 · JDK 17 · Maven 4 | 3.0.x · `4a69d5979` | 3.38.2 | `config.routes`，Jakarta，Maven 4 父坐标推断，增强模块单独匹配平台 ORM |
+| 6.7.x | 17 / 3 | 1.0.x | 1.13.7.Final | Javalin 6 路由，JPA 和 Panache 使用 javax，增强器使用 Jandex 2。MyBatis-Plus 锁定子行后按主键排序以兼容 JSqlParser 4.9 |
+| 7.1.x | 17 / 3 | 2.0.x | 3.40.1.2 | Javalin 7 路由和 Jakarta，Panache 使用本平台 ORM 与 Persistence API |
+| 7.2.x | 21 / 4 | 3.0.x | 3.38.2 | Maven 4 父坐标推断，集成事件使用 Jackson 3，交易 HTTP 保持兼容 |
 
-CodeGraph 按上述提交追踪了 `CatalogRuntime`、`CatalogService`、`CatalogEndpoints`、`CatalogCqrs` 和 `MybatisRepositories`。三条上游线的订单示例均由 domain、application、adapter、jdbc、start 和 testkit 六个工件构成。2.0.x 工作区的拆分示例提供分页、批量操作和多种持久化参考。宿主只依赖本线可解析的工件。原报价条件仅允许 UNLIMITED，Javalin 在下单事务内增加限量锁定和复核，金额计算、订单状态机及事件继续由上游执行。
+## 7. 运行验证
 
-## 7. 验证与其他样例
+默认构建包含 26 个示例模块。除了上述 12 个共享模块和 9 个入口，还包括三个独立认证示例、MyBatis-Plus 用户示例和订单 Outbox。目录中保留的 `cqrs-person`、`rich-model`、`mq-disruptor`、`mq-kafka` 和 `mq-rabbitmq` 未列入本线 [聚合 POM](pom.xml)，以下命令不验证这五个历史项目。
 
-从仓库根目录执行。集成测试要求 Docker 可用，通过真实随机端口发起请求并检查持久化结果。
-
-```bash
-./mvnw -pl :ddd4j-javalin-sample-catalog -am -Pjavalin-integration-tests verify \
-  -DskipTests=false -Dsurefire.skip=false -Dit.test=CatalogHttpIT -Dfailsafe.failIfNoSpecifiedTests=false
-./mvnw -pl :ddd4j-javalin-sample-order-outbox -am -Pjavalin-integration-tests verify \
-  -DskipTests=false -Dsurefire.skip=false -Dit.test=OrderOutboxInMemoryIT,OrderOutboxPostgresIT \
-  -Dfailsafe.failIfNoSpecifiedTests=false
-```
-
-检查 [CatalogHttpIT](ddd4j-javalin-sample-catalog/src/test/java/io/ddd4j/javalin/sample/catalog/CatalogHttpIT.java) 和相应模块 `target/failsafe-reports`。`-Dfailsafe.failIfNoSpecifiedTests=false` 允许依赖模块不含指定测试，验收时仍须确认目标报告存在且无跳过、无失败。
-
-`pom.xml` 默认聚合 6 个示例，包括 `catalog`、`auth-satoken`、`auth-security`、`auth-shiro`、`mybatis-testcontainers` 和 `order-outbox`。`rich-model`、`cqrs-person`、`mq-disruptor`、`mq-kafka`、`mq-rabbitmq` 是保留目录，未列入本线构建。各独立认证示例用于查看模块接线，端到端交易和会话验证见 `catalog`。
-
-### 一组契约验证三种后端
-
-按第 3 节构建当前分支的增强包后，在仓库根目录运行。第二个测试启动真实 Quarkus 子进程，不会自动跳过缺包情况。两个测试都使用 [同一个管理契约](ddd4j-javalin-sample-catalog/src/test/java/io/ddd4j/javalin/sample/catalog/CatalogHttpIT.java)，检查分页、批量改价回滚、旧价快照、并发下单、释放库存和逻辑删除。R2DBC 另有取消后重新加锁读原值的测试。
+只打包不会执行 Failsafe。下面的命令从根目录运行全部默认模块的单元测试，并指定交易集成测试。先清理旧报告，再检查各运行包的仓储依赖、SPI 数量和未跳过的子进程测试。测试期间保持 Docker 可用。
 
 ```bash
-./mvnw -pl :ddd4j-javalin-sample-catalog -am -Pjavalin-integration-tests verify \
-  -DskipTests=false -Dsurefire.skip=false -Dit.test=CatalogHttpIT,CatalogPanacheContract \
-  -Dfailsafe.failIfNoSpecifiedTests=false
+./mvnw clean verify -Pjavalin-integration-tests -DskipTests=false -Dsurefire.skip=false \
+  -Dit.test=CatalogHttpIT,CatalogHostIT -Dfailsafe.failIfNoSpecifiedTests=false
+python3 -B scripts/verify-catalog-samples.py --reports
 ```
 
-[CatalogPanacheContract](ddd4j-javalin-sample-catalog/src/test/java/io/ddd4j/javalin/sample/catalog/CatalogPanacheContract.java) 从当前模块的相邻目录启动增强包。它需要实际运行，单独执行默认 package 不会覆盖这个场景。单个测试宿主使用临时 MySQL 库，退出时终止增强进程并关闭容器。
+九个 `CatalogHostIT` 各自启动一次性 MySQL 和独立 JVM。五种持久化及 `basic` 运行相同的商品、库存、交易断言。`cqrs` 检查重建前后的可见性，`satoken` 和 `shiro` 检查登录、只读权限、订单支付和注销。若进程无法启动，先看该入口的 `target/catalog-host.log` 和 `target/failsafe-reports`。分享日志前请先脱敏。`CatalogHttpIT` 补充失败恢复、真实就绪探针、重复支付事件数、投影重建和响应式取消回滚。
+
+本地有三条维护线时，可从仓库根目录执行以下命令。它检查 client、domain、app、testkit、通用持久化、MyBatis、R2DBC 的共享源码及全部交易测试。JPA、Panache、MyBatis-Plus、HTTP 路由和宿主存在版本适配，需结合各线运行包验证。
+
+```bash
+python3 -B scripts/verify-catalog-samples.py --compare feature/6.7.x --compare feature/7.1.x --compare feature/7.2.x
+```
 
 ### 上线前仍需核实的条件
 

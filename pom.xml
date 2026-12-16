@@ -314,6 +314,10 @@
                                 <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                                 <addDefaultSpecificationEntries>true</addDefaultSpecificationEntries>
                             </manifest>
+                            <!-- 1.0.x 父 POM 在属性值中嵌入了换行，交给 JAR 插件按字节折行，避免不同 JDK 生成无效清单。 -->
+                            <manifestEntries>
+                                <Implementation-Build-Java>${java.version} ${java.vendor} ${java.vm.name} ${java.vm.version} ${java.vm.vendor}</Implementation-Build-Java>
+                            </manifestEntries>
                         </archive>
                     </configuration>
                 </plugin>

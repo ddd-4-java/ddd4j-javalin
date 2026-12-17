@@ -17,6 +17,9 @@
     </description>
 
     <properties>
+        <javalin.docker-java.version>3.7.1</javalin.docker-java.version>
+        <javalin.httpclient5.version>5.6.6</javalin.httpclient5.version>
+        <javalin.httpcore5.version>5.4.4</javalin.httpcore5.version>
         <javalin.kotlin-stdlib.version>2.4.21</javalin.kotlin-stdlib.version>
         <javalin.keycloak-admin.version>26.0.13</javalin.keycloak-admin.version>
         <javalin.otel-api.version>1.67.0</javalin.otel-api.version>
@@ -49,6 +52,37 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Docker 传输使用可独立升级、可扫描的 HttpComponents。 -->
+            <dependency>
+                <groupId>com.github.docker-java</groupId>
+                <artifactId>docker-java-api</artifactId>
+                <version>${javalin.docker-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.docker-java</groupId>
+                <artifactId>docker-java-transport</artifactId>
+                <version>${javalin.docker-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.docker-java</groupId>
+                <artifactId>docker-java-transport-httpclient5</artifactId>
+                <version>${javalin.docker-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents.client5</groupId>
+                <artifactId>httpclient5</artifactId>
+                <version>${javalin.httpclient5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents.core5</groupId>
+                <artifactId>httpcore5</artifactId>
+                <version>${javalin.httpcore5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents.core5</groupId>
+                <artifactId>httpcore5-h2</artifactId>
+                <version>${javalin.httpcore5.version}</version>
+            </dependency>
             <!-- 直接管理安全修复版本，防止上游 BOM 覆盖客户端传递依赖。 -->
             <dependency>
                 <groupId>org.jetbrains.kotlin</groupId>
@@ -203,6 +237,12 @@
                 <groupId>org.testcontainers</groupId>
                 <artifactId>testcontainers</artifactId>
                 <version>${testcontainers.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.github.docker-java</groupId>
+                        <artifactId>docker-java-transport-zerodep</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.testcontainers</groupId>

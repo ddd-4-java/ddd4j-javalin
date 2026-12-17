@@ -17,6 +17,7 @@
     </description>
 
     <properties>
+        <javalin.testInfrastructure>false</javalin.testInfrastructure>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- Release profile plugin versions (override parent for newer releases) -->
@@ -135,6 +136,37 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <version>${maven-enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>no-testcontainers-in-runtime</id>
+                        <phase>validate</phase>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <!-- 仅测试工具自身需要编译容器 API。根项目的 zerodep 禁令仍对全部模块生效。 -->
+                            <skip>${javalin.testInfrastructure}</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>org.testcontainers:*:*:*:compile</exclude>
+                                        <exclude>org.testcontainers:*:*:*:runtime</exclude>
+                                        <exclude>com.github.docker-java:*:*:*:compile</exclude>
+                                        <exclude>com.github.docker-java:*:*:*:runtime</exclude>
+                                        <exclude>com.github.dasniko:testcontainers-keycloak:*:*:compile</exclude>
+                                        <exclude>com.github.dasniko:testcontainers-keycloak:*:*:runtime</exclude>
+                                        <exclude>io.ddd4j.javalin:ddd4j-javalin-testcontainers:*:*:compile</exclude>
+                                        <exclude>io.ddd4j.javalin:ddd4j-javalin-testcontainers:*:*:runtime</exclude>
+                                        <exclude>io.ddd4j.javalin:ddd4j-javalin-test-transport:*:*:compile</exclude>
+                                        <exclude>io.ddd4j.javalin:ddd4j-javalin-test-transport:*:*:runtime</exclude>
+                                        <exclude>io.ddd4j.javalin:ddd4j-javalin-sample-testkit:*:*:compile</exclude>
+                                        <exclude>io.ddd4j.javalin:ddd4j-javalin-sample-testkit:*:*:runtime</exclude>
+                                    </excludes>
+                                    <message>应用和库仅允许在 test 作用域使用容器测试工具。</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

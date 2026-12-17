@@ -115,8 +115,9 @@ jobs:
           python3 scripts/verify-catalog-samples.py
 
       - name: Run unit tests and verify packaging
+        # Maven 4 使用串行构建。单次 HTTP 读取限时 60 秒，给依赖重试留出时间。
         run: >-
-          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -T 2
+          ./mvnw -U -B -ntp -Daether.transport.http.requestTimeout=60000 -DskipTests=false -Dsurefire.skip=false -T 1
           -Dddd4j.test.redis.port=${{ job.services.redis.ports['6379'] }} clean package
 
       - name: Require Sa-Token JWT login with Redis and aligned Bouncy Castle
@@ -198,7 +199,7 @@ jobs:
 
       - name: "Run IT: ${{ matrix.broker }}"
         run: >-
-          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -DskipITs=false
+          ./mvnw -U -B -ntp -Daether.transport.http.requestTimeout=60000 -DskipTests=false -Dsurefire.skip=false -DskipITs=false
           -Pjavalin-integration-tests
           -pl "${{ matrix.module }}" -am clean verify
 

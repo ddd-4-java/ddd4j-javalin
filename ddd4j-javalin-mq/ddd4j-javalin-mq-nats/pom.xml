@@ -21,19 +21,19 @@
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-mq-nats</artifactId>
             <version>${ddd4j.version}</version>
+            <!-- NKey 使用应用提供的 bcprov-jdk18on，避免两个提供者定义相同的类。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-lts8on</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
-        <!-- ======== 测试：验证 Guice 装配 + 契约解析（用 mock Connection，无需真实 NATS）======== -->
-        <!-- 真实 round-trip IT 依赖（assertj/awaitility 由 BOM 管理；jnats 与 ddd4j-mq-nats 对齐） -->
+        <!-- 测试使用 ddd4j-mq-nats 的实际 jnats 客户端，避免测试依赖遮蔽生产依赖。 -->
         <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.nats</groupId>
-            <artifactId>jnats</artifactId>
-            <version>2.20.5</version>
             <scope>test</scope>
         </dependency>
         <dependency>

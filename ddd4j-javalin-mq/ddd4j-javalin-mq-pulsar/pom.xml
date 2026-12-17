@@ -12,7 +12,7 @@
     <artifactId>ddd4j-javalin-mq-pulsar</artifactId>
     <description>
         ddd4j-javalin MQ - pulsar：Guice 桥接 ddd4j-mq-pulsar 的 BrokerAdapter 装配。
-        业务方提供 spring-pulsar 的 PulsarTemplate，Module 用轻量 ApplicationContext 适配 ConsumerRegistrar。
+        业务方提供 PulsarMQClient，模块将其绑定到 MQClient。
     </description>
     <dependencies>
         <dependency>
@@ -24,18 +24,35 @@
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-mq-pulsar</artifactId>
             <version>${ddd4j.version}</version>
+            <!-- Pulsar 直接加载本线受管的 jdk18on，避免私有打包的 BC 与应用类路径混用。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.pulsar</groupId>
+                    <artifactId>bouncy-castle-bc</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-ext-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcpkix-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcutil-jdk15on</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
-        <!-- ======== 测试：验证 Guice 装配 + 契约解析（用 mock PulsarTemplate，无需真实 Pulsar）======== -->
-        <!-- 真实 round-trip IT 依赖（版本由 ddd4j-dependencies BOM / pulsar-bom 管理） -->
+        <!-- 集成测试复用 ddd4j-mq-pulsar 的客户端，避免 test 依赖覆盖运行时的传递排除。 -->
         <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.pulsar</groupId>
-            <artifactId>pulsar-client</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- 旧 ddd4j-dependencies 将 opentelemetry-api 管到 1.25，pulsar-client 3.2 需要

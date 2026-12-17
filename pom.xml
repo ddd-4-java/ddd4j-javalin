@@ -197,6 +197,16 @@
                                         </message>
                                         <version>[${java.version}.0,)</version>
                                     </requireJavaVersion>
+                                    <bannedDependencies>
+                                        <searchTransitive>true</searchTransitive>
+                                        <excludes>
+                                            <exclude>org.bouncycastle:*-jdk15on</exclude>
+                                            <exclude>org.bouncycastle:bcprov-lts8on</exclude>
+                                            <!-- Pulsar 的 pkg 包内嵌另一套 BC，普通依赖树无法展开。 -->
+                                            <exclude>org.apache.pulsar:bouncy-castle-bc</exclude>
+                                        </excludes>
+                                        <message>请使用本分支统一管理的 Bouncy Castle jdk18on，检查 Pulsar 传递依赖。</message>
+                                    </bannedDependencies>
                                 </rules>
                             </configuration>
                         </execution>

@@ -97,6 +97,10 @@ class FixtureContractTest {
         GenericContainer<?> container = new RocketMqTestContainerFixture().newContainer();
         assertNotNull(container);
         assertEquals("apache/rocketmq:5.3.2", RocketMqTestContainerFixture.DEFAULT_IMAGE);
+        assertTrue(container.getCopyToFileContainerPathMap().entrySet().stream()
+                .anyMatch(entry -> RocketMqTestContainerFixture.BROKER_CONF.equals(entry.getValue())
+                        && (entry.getKey().getFileMode() & 0777) == 0444),
+                "broker.conf 应以只读权限提供给容器中的非属主进程");
     }
 
     @Test

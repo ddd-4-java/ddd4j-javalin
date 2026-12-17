@@ -152,6 +152,8 @@ Maven 4。
 
 当前阶段为 **internal beta**。按目标提交分别核对 GitHub Actions、本地全量验证和质量报告。生产环境的凭据、外部消息服务、正式制品与部署仍需单独验收。
 
+本分支保留 Javalin 6.7.0，使用 Apache Shiro 3.0.2 和 MySQL Connector/J 26.10.0。Jetty HTTP 与 WebSocket 统一到 11.0.26，修复了 CVE-2025-5115。**此版本仍有已知安全风险**，包括 CVE-2026-2332 和 CVE-2026-10050。部署前请核对 [Jetty 安全公告](https://jetty.org/security.html) 和实际启用的组件。若使用维护版 Jetty 11，须在具备制品访问权限的环境中统一更新 `jetty11.version`，复核打包依赖并重新执行完整验证。
+
 ### GitHub Actions
 
 三条维护线的推送、PR 和手动 CI 都先用对应分支的 JDK 与 Maven Wrapper 执行 `clean package`，再由九个独立的 Docker 作业执行 `clean verify`。单测和打包限时 30 分钟，每个消息作业限时 45 分钟，单项失败不取消其他作业。独立的 `Integration Tests` 工作流还保留手动、工作流文件变更和每周定时触发。
@@ -176,17 +178,17 @@ python3 scripts/verify-catalog-samples.py --reports
 
 ### 质量报告
 
-在保存集成测试报告后单独执行以下命令。这里使用每周依赖检查的扫描器版本。可通过环境变量 `NVD_API_KEY` 提供 API 密钥，或使用 Dependency-Check 的 `nvdDatafeedUrl` 指定 NVD 数据源。不同主版本的扫描器需使用独立的缓存目录。
+在保存集成测试报告后单独执行以下命令。根 POM 与每周依赖检查统一使用 Dependency-Check 13.0.0。可通过环境变量 `NVD_API_KEY` 提供 API 密钥，或使用 Dependency-Check 的 `nvdDatafeedUrl` 指定 NVD 数据源。不同主版本的扫描器需使用独立的缓存目录。
 
 ```bash
-./mvnw -B -ntp clean verify -Pquality -Ddependency-check.version=13.0.0 \
+./mvnw -B -ntp clean verify -Pquality \
   -DskipTests=false -Dsurefire.skip=false \
   -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}" -Dddd4j.test.satoken.session=true
 ```
 
 在执行测试的模块核查 `target/jacoco.exec` 和 `target/site/jacoco/jacoco.xml`。在包含生产代码的模块核查 `target/spotbugsXml.xml`，并核对 `target/dependency-check/` 下的 HTML、JSON 和依赖清单。未执行测试的模块不能按已覆盖计算。
 
-`quality` 保留 SpotBugs 的 Max / Low 分析设置和报告模式。OWASP 分析异常阻断构建，既有 `failBuildOnCVSS=11` 仅报告漏洞。每周依赖维护另按 [分支策略](.github/dependency-policy.json) 的 CVSS 7 阈值检查。查看构建结果时须同时审查发现项和数据源可用性。
+`quality` 保留 SpotBugs 的 Max / Low 分析设置，报告所有优先级，高优先级告警或分析错误阻断构建。OWASP 分析异常阻断构建，既有 `failBuildOnCVSS=11` 仅报告漏洞。每周依赖维护另按 [分支策略](.github/dependency-policy.json) 的 CVSS 7 阈值检查。查看构建结果时须同时审查发现项和数据源可用性。
 
 正式发布前仍需核对上游 DDD4J 对应版本的 Verify / Deploy 与空 Maven 仓库消费结果。详见 [发布手册](RELEASE.md) 和 [生产就绪设计](docs/superpowers/specs/2026-08-16-production-readiness-design.md)。
 

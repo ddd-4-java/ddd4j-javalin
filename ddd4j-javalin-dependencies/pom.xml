@@ -19,12 +19,11 @@
     <properties>
         <!-- Javalin 6.7.0 是本发布线唯一的 HTTP 框架运行版本。 -->
         <javalin.version>6.7.0</javalin.version>
+        <mysql.version>26.10.0</mysql.version>
 
-        <!-- Jetty 11.0.25（Javalin 6.7.0 基线）。
-             注意属性名不能叫 jetty.version：Maven 的 import BOM 中 ${jetty11.version} 按消费者
-             属性插值，若同名会把父 BOM 的 jetty-bom/ee10-bom import 一并带成 11.0.25
-             （jetty-ee10-bom 无 11.x 版本，直接解析失败）。父 BOM 维持 12.1.12 import 不受影响。 -->
-        <jetty11.version>11.0.25</jetty11.version>
+        <shiro.version>3.0.2</shiro.version>
+        <!-- 保留 Javalin 6 的 Jetty 11 API。父 BOM 另用 jetty.version 导入 Jetty 12 / EE10。 -->
+        <jetty11.version>11.0.26</jetty11.version>
         <jackson.version>2.17.2</jackson.version>
         <jackson-databind.version>2.17.2</jackson-databind.version>
 
@@ -101,8 +100,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Jetty 11.0.25 显式覆盖（Javalin 6.7.0 基线）— 父 ddd4j-dependencies BOM 的 jetty-bom:12.1.12
-                 与 Javalin 6.7.0 传递的 Jetty 11.x 冲突；此处逐个覆盖核心 Jetty artifact 为 11.0.25。 -->
+            <!-- 显式覆盖父 BOM 的 Jetty 12 核心依赖。 -->
             <dependency>
                 <groupId>org.eclipse.jetty</groupId>
                 <artifactId>jetty-server</artifactId>
@@ -143,9 +141,12 @@
                 <artifactId>jetty-xml</artifactId>
                 <version>${jetty11.version}</version>
             </dependency>
-            <!-- 核心 BOM 把 websocket-servlet 提升到 12.1.8（不存在，Jetty 12.1.x 中
-                 websocket-servlet 已迁移到 ee10 命名空间）。6.7.x 用 Jetty 11，
-                 显式降回 11.0.25 与传递依赖 websocket-jetty-server 对齐。 -->
+            <!-- Javalin 同时引入 WebSocket 入口和 Servlet，统一使用同一 Jetty 补丁版本。 -->
+            <dependency>
+                <groupId>org.eclipse.jetty.websocket</groupId>
+                <artifactId>websocket-jetty-server</artifactId>
+                <version>${jetty11.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.eclipse.jetty.websocket</groupId>
                 <artifactId>websocket-servlet</artifactId>

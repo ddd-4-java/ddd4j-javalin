@@ -25,6 +25,8 @@ public class SnowflakeIdGenerator implements IdentifierGenerator {
     private static final int MAX_SEQUENCE = (int) (Math.pow(2, SEQUENCE_BITS) - 1);
     private static final long CUSTOM_EPOCH = 1640966400000L;
 
+    // 单例构造时就可能读网卡失败，先初始化回退用的随机源。
+    private static final SecureRandom NODE_ID_RANDOM = new SecureRandom();
     private static final SnowflakeIdGenerator INSTANCE = new SnowflakeIdGenerator();
 
     /** 本机节点 ID（由网卡 MAC 派生，取低 {@link #NODE_ID_BITS} 位）。 */
@@ -72,7 +74,7 @@ public class SnowflakeIdGenerator implements IdentifierGenerator {
             }
             nodeId = sb.toString().hashCode();
         } catch (Exception ex) {
-            nodeId = new SecureRandom().nextInt();
+            nodeId = NODE_ID_RANDOM.nextInt();
         }
         return nodeId & MAX_NODE_ID;
     }

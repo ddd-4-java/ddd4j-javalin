@@ -98,6 +98,7 @@ jobs:
           if size < 50:
               print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
               exit(1)
+          os.chmod(target, 0o600)
           ElementTree.parse(target)
           if '2624322-snapshot-3EoOv3' not in content:
               print('::error::settings.xml missing Aliyun snapshot repository')
@@ -105,12 +106,14 @@ jobs:
           print('Maven settings validated')
           "
 
-      # ── 4. Run integration tests for this broker ──────────────────────
-      # ubuntu-latest has Docker pre-installed; Testcontainers works out of
-      # the box. -am builds required upstream modules (core, parent, etc.)
+      - name: Verify Docker daemon
+        run: docker info
+
       - name: "Run IT: ${{ matrix.broker }}"
         run: >-
-          mvn -U -Denforcer.skip=true -B verify
+          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -DskipITs=false
           -Pjavalin-integration-tests
-          -pl ${{ matrix.module }}
-          -am
+          -pl "${{ matrix.module }}" -am clean verify
+
+      - name: Require broker-specific Failsafe scenarios
+        run: python3 scripts/verify_mq_it.py --broker "${{ matrix.broker }}"

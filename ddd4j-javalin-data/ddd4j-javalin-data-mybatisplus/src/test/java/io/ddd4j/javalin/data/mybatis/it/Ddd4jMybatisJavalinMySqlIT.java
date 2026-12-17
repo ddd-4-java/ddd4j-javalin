@@ -17,6 +17,7 @@ import org.testcontainers.containers.MySQLContainer;
 
 import javax.sql.DataSource;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,7 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class Ddd4jMybatisJavalinMySqlIT {
 
     @SuppressWarnings("resource")
-    private static final MySQLContainer<?> MYSQL = new MySqlTestContainerFixture().newContainer();
+    private static final MySQLContainer<?> MYSQL = new MySqlTestContainerFixture().newContainer()
+            .withReuse(false).withTmpFs(Map.of("/var/lib/mysql", "rw,size=768m"));
 
     private static DataSource dataSource;
     private static Injector injector;

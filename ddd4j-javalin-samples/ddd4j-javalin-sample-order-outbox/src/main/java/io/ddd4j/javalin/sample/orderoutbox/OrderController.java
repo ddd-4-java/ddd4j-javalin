@@ -32,8 +32,10 @@ public class OrderController {
     private final OrderApplicationService applicationService;
 
     /**
-     * 构造 OrderController 并注入依赖。
-     * @param applicationService 订单应用服务。
+     * 注入订单应用服务构造控制器。
+     *
+     * @param applicationService 订单应用服务，不可为 {@code null}
+     * @throws NullPointerException 当 {@code applicationService} 为 {@code null}
      */
     @Inject
     public OrderController(OrderApplicationService applicationService) {
@@ -41,8 +43,9 @@ public class OrderController {
     }
 
     /**
-     * 注册订单路由。
-     * @param app Javalin 应用实例。
+     * 注册创建订单 / 添加订单行 / 查询订单三条路由。
+     *
+     * @param app 目标 Javalin 实例
      */
     public void register(Javalin app) {
         app.unsafe.routes.post("/api/orders", this::create);
@@ -51,8 +54,9 @@ public class OrderController {
     }
 
     /**
-     * 创建订单。
-     * @param ctx Javalin 请求上下文。
+     * POST {@code /api/orders}：创建订单并返回读模型投影。
+     *
+     * @param ctx Javalin 请求上下文
      */
     public void create(Context ctx) {
         CreateOrderRequest request = ctx.bodyAsClass(CreateOrderRequest.class);
@@ -62,8 +66,9 @@ public class OrderController {
     }
 
     /**
-     * 为订单追加商品明细。
-     * @param ctx Javalin 请求上下文。
+     * POST {@code /api/orders/{orderId}/lines}：为指定订单添加订单行。
+     *
+     * @param ctx Javalin 请求上下文
      */
     public void addLine(Context ctx) {
         AddOrderLineRequest request = ctx.bodyAsClass(AddOrderLineRequest.class);
@@ -74,21 +79,15 @@ public class OrderController {
     }
 
     /**
-     * 按订单号查询订单详情。
-     * @param ctx Javalin 请求上下文。
+     * GET {@code /api/orders/{orderId}}：查询订单读模型投影。
+     *
+     * @param ctx Javalin 请求上下文
      */
     public void find(Context ctx) {
         ctx.json(R.ok(applicationService.find(ctx.pathParam("orderId"))));
     }
 
-    /**
-     * 创建订单请求参数。
-     * @param orderNo 订单编号。
-     * @param buyerId 买方标识。
-     * @param buyerName 买方名称。
-     * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
-     * @since 7.1.x
-     */
+    /** 创建订单请求体。 */
     public final static class CreateOrderRequest {
 
         private static final long serialVersionUID = 0L;
@@ -99,6 +98,13 @@ public class OrderController {
 
         private final String buyerName;
 
+        /**
+         * 根据 JSON 请求参数构造创建订单请求。
+         *
+         * @param orderNo 订单号
+         * @param buyerId 买家 ID
+         * @param buyerName 买家名称
+         */
         @JsonCreator()
         public CreateOrderRequest(@JsonProperty("orderNo") String orderNo, @JsonProperty("buyerId") String buyerId, @JsonProperty("buyerName") String buyerName) {
             this.orderNo = orderNo;
@@ -106,16 +112,31 @@ public class OrderController {
             this.buyerName = buyerName;
         }
 
+        /**
+         * 返回订单号。
+         *
+         * @return 订单号
+         */
         @JsonProperty("orderNo")
         public String orderNo() {
             return orderNo;
         }
 
+        /**
+         * 返回买家 ID。
+         *
+         * @return 买家 ID
+         */
         @JsonProperty("buyerId")
         public String buyerId() {
             return buyerId;
         }
 
+        /**
+         * 返回买家名称。
+         *
+         * @return 买家名称
+         */
         @JsonProperty("buyerName")
         public String buyerName() {
             return buyerName;
@@ -148,15 +169,7 @@ public class OrderController {
         }
     }
 
-    /**
-     * 订单追加明细请求参数。
-     * @param goodsId 商品标识。
-     * @param goodsName 商品名称。
-     * @param quantity 数量。
-     * @param unitPrice 单价。
-     * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
-     * @since 7.1.x
-     */
+    /** 添加订单行请求体。 */
     public final static class AddOrderLineRequest {
 
         private static final long serialVersionUID = 0L;
@@ -169,6 +182,14 @@ public class OrderController {
 
         private final BigDecimal unitPrice;
 
+        /**
+         * 根据 JSON 请求参数构造添加订单行请求。
+         *
+         * @param goodsId 商品 ID
+         * @param goodsName 商品名称
+         * @param quantity 购买数量
+         * @param unitPrice 商品单价
+         */
         @JsonCreator()
         public AddOrderLineRequest(@JsonProperty("goodsId") String goodsId, @JsonProperty("goodsName") String goodsName, @JsonProperty("quantity") int quantity, @JsonProperty("unitPrice") BigDecimal unitPrice) {
             this.goodsId = goodsId;
@@ -177,21 +198,41 @@ public class OrderController {
             this.unitPrice = unitPrice;
         }
 
+        /**
+         * 返回商品 ID。
+         *
+         * @return 商品 ID
+         */
         @JsonProperty("goodsId")
         public String goodsId() {
             return goodsId;
         }
 
+        /**
+         * 返回商品名称。
+         *
+         * @return 商品名称
+         */
         @JsonProperty("goodsName")
         public String goodsName() {
             return goodsName;
         }
 
+        /**
+         * 返回购买数量。
+         *
+         * @return 购买数量
+         */
         @JsonProperty("quantity")
         public int quantity() {
             return quantity;
         }
 
+        /**
+         * 返回商品单价。
+         *
+         * @return 商品单价
+         */
         @JsonProperty("unitPrice")
         public BigDecimal unitPrice() {
             return unitPrice;

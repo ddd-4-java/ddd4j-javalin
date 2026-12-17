@@ -44,6 +44,19 @@ OIDC 与原生认证模块具有不同边界：只有 `ddd4j-javalin-auth-oidc` 
 allow/deny；Sa-Token、Spring Security 和 Shiro 的 Keycloak 测试只证明容器兼容性，不宣称原生模块
 直接消费 OIDC token。
 
+### OIDC 首次验签与故障处理
+
+首次访问受保护路由或密钥轮换时，Nimbus 从配置的 JWKS 地址获取公钥。
+`OidcProperties.builder()` 的 `jwksConnectTimeoutMs` 和 `jwksReadTimeoutMs` 分别默认 2000 和
+3000 毫秒，均须大于零。两者按单次连接和读取生效，设置网关超时时应为取钥重试预留时间。
+保留 Nimbus 的一次取钥重试、缓存、刷新限流和 50 KiB 响应上限。
+
+- 缺少令牌、签名或声明无效、成功刷新后仍无匹配公钥时返回 `401 UNAUTHORIZED`。
+- 取钥超时、密钥集无法解析或刷新受限时返回 `503 OIDC_PROVIDER_UNAVAILABLE`，请求不会进入业务处理。
+  客户端无需因 503 清除有效令牌。检查提供方可用性后可按退避策略重试。
+- 两类拒绝都保留 Javalin 的 `after` 清理流程，释放未完成的幂等租约。请求成功后，同一个幂等键再次
+  提交返回 409。响应不回显令牌或提供方错误详情。
+
 ## 可靠消息链路
 
 ```mermaid

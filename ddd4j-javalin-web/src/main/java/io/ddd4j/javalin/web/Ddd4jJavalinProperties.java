@@ -17,7 +17,11 @@ import java.time.Duration;
 @Setter
 public class Ddd4jJavalinProperties {
 
-    /** 配置项前缀。 */
+    /** 使用默认监听地址、访问策略与请求生命周期配置创建实例。 */
+    public Ddd4jJavalinProperties() {
+    }
+
+    /** 配置键前缀（{@code ddd4j.web.javalin}）。 */
     public static final String PREFIX = "ddd4j.web.javalin";
 
     /**

@@ -28,11 +28,29 @@ class MqContextPropagatorTest {
      */
     static final String CAPTURABLE_KEY = MqContextPropagatorTest.class.getName() + ".capturable";
 
+    private static MQEvent newEvent(String msgId) {
+        MQEvent event = new MQEvent();
+        event.setTopic("orders.test");
+        event.setMsgId(msgId);
+        return event;
+    }
+
     @AfterEach
     void cleanup() {
-        MqContextPropagator.clearCache();
         BaseContext.remove(MqContextPropagator.SNAPSHOT_REGISTRY_KEY);
         ThreadContext.clear();
+    }
+
+    @Test
+    void shouldNotExposeSnapshotsFromAPreviousRuntime() {
+        ThreadContext.put(CAPTURABLE_KEY, "first-runtime");
+        MQEvent previous = newEvent("previous");
+        MqContextPropagator.capture(previous);
+        BaseContext.remove(MqContextPropagator.SNAPSHOT_REGISTRY_KEY);
+        ThreadContext.clear();
+
+        assertThat(MqContextPropagator.restore(previous)).isNull();
+        assertThat((String) ThreadContext.get(CAPTURABLE_KEY)).isNull();
     }
 
     @Test
@@ -249,35 +267,14 @@ class MqContextPropagatorTest {
         }
     }
 
-    private static MQEvent newEvent(String msgId) {
-        MQEvent event = new MQEvent();
-        event.setTopic("orders.test");
-        event.setMsgId(msgId);
-        return event;
-    }
-
-    /**
-     * 上下文捕获断言接口。
-     * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
-     * @since 7.1.x
-     */
     interface CapturableBeanInterface {
         void handle(MQEvent event);
     }
 
-    /**
-     * 上下文捕获断言 Bean 实现。
-     * @author <a href="https://github.com/partme-ai">PartMe.AI</a>
-     * @since 7.1.x
-     */
     static final class CapturableBean implements CapturableBeanInterface {
         volatile boolean invoked;
         volatile String lastSeenCapturable;
 
-        /**
-         * 处理事件消息。
-         * @param event 事件消息。
-         */
         @Override
         public void handle(MQEvent event) {
             this.invoked = true;

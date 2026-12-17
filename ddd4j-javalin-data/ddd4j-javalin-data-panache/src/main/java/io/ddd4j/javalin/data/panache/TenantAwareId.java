@@ -11,19 +11,23 @@ import java.util.Objects;
  */
 public class TenantAwareId implements Serializable {
 
+    /** 实体自身主键（如雪花 ID）。 */
     private Long id;
+
+    /** 租户标识。 */
     private String tenantId;
 
     /**
-     * 构造 TenantAwareId 实例。
+     * 供 JPA 反序列化使用的无参构造。
      */
     public TenantAwareId() {
     }
 
     /**
-     * 构造 TenantAwareId 实例并初始化依赖。
-     * @param id 标识值。
-     * @param tenantId 租户标识。
+     * 创建复合主键。
+     *
+     * @param id       实体自身主键
+     * @param tenantId 租户标识
      */
     public TenantAwareId(Long id, String tenantId) {
         this.id = id;
@@ -31,20 +35,16 @@ public class TenantAwareId implements Serializable {
     }
 
     /**
-     * 创建租户感知标识。
-     * @param id 标识值。
-     * @param tenantId 租户标识。
-     * @return 新建的实例。
+     * 静态工厂：创建复合主键。
+     *
+     * @param id       实体自身主键
+     * @param tenantId 租户标识
+     * @return 新建的复合主键
      */
     public static TenantAwareId of(Long id, String tenantId) {
         return new TenantAwareId(id, tenantId);
     }
 
-    /**
-     * 判断与另一对象是否相等。
-     * @param o 比较对象。
-     * @return 相等返回 {@code true}，否则返回 {@code false}。
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -53,10 +53,6 @@ public class TenantAwareId implements Serializable {
         return Objects.equals(id, that.id) && Objects.equals(tenantId, that.tenantId);
     }
 
-    /**
-     * 返回对象哈希码。
-     * @return 哈希码。
-     */
     @Override
     public int hashCode() {
         return Objects.hash(id, tenantId);

@@ -6,7 +6,7 @@ import com.google.inject.multibindings.Multibinder;
 import io.ddd4j.core.ddd.event.DomainEventPublisher;
 import io.ddd4j.core.i18n.I18nProvider;
 import io.ddd4j.core.subject.SubjectProvider;
-import io.ddd4j.guice.Ddd4jGuiceModule;
+import io.ddd4j.guice.module.GuiceDddModule;
 import io.ddd4j.guice.event.GuiceDomainEventPublisher;
 import io.ddd4j.guice.i18n.GuiceI18nProvider;
 import io.ddd4j.guice.subject.GuiceSubjectProvider;
@@ -22,7 +22,7 @@ import java.util.Objects;
  *
  * <p>{@code configure()} 中安装一个核心 Module 组合：
  * <ol>
- *   <li>{@link Ddd4jGuiceModule}（ddd4j-runtime-guice 提供的完整核心模块）：
+ *   <li>{@link GuiceDddModule}（ddd4j-runtime-guice 提供的完整核心模块）：
  *       <ul>
  *         <li>3 个核心 SPI 绑定：{@link DomainEventPublisher} → {@link GuiceDomainEventPublisher}、
  *             {@link SubjectProvider} → {@link GuiceSubjectProvider}、{@link I18nProvider} → {@link GuiceI18nProvider}</li>
@@ -32,7 +32,7 @@ import java.util.Objects;
  *             DOMAIN_EVENT_PUBLISHER / SUBJECT_PROVIDER / I18N_PROVIDER / COMMAND_BUS</li>
  *       </ul>
  *   </li>
- *   <li>显式声明核心 SPI 组合绑定（与 {@link Ddd4jGuiceModule} 一致；Guice 后绑定覆盖规则下
+ *   <li>显式声明核心 SPI 组合绑定（与 {@link GuiceDddModule} 一致；Guice 后绑定覆盖规则下
  *       保证装配自文档化，业务侧后续模块可覆盖）</li>
  * </ol>
  *
@@ -40,7 +40,7 @@ import java.util.Objects;
  * <ul>
  *   <li>{@code ddd4j.core.enabled=false} —— 整体 back-off：不安装任何绑定，也不触发 SPI 注册</li>
  *   <li>{@code ddd4j.core.domain-events-enabled=false} —— 跳过本装配对
- *       {@code DomainEventPublisher} 的显式绑定声明（{@link Ddd4jGuiceModule} 的基础绑定仍然生效）</li>
+ *       {@code DomainEventPublisher} 的显式绑定声明（{@link GuiceDddModule} 的基础绑定仍然生效）</li>
  * </ul>
  *
  * <p>使用方式：
@@ -55,25 +55,27 @@ public class Ddd4jCoreGuiceModule extends AbstractModule {
     private final Ddd4jCoreProperties properties;
     private final Ddd4jJavalinBootstrapContext bootstrapContext;
 
-    /** 创建使用默认配置的核心模块。 */
+    /**
+     * 使用默认配置与空扫描包创建核心装配模块。
+     */
     public Ddd4jCoreGuiceModule() {
         this(new Ddd4jCoreProperties(), new Ddd4jJavalinBootstrapContext(""));
     }
 
     /**
-     * 使用指定配置创建核心模块。
+     * 使用指定配置与空扫描包创建核心装配模块。
      *
-     * @param properties 核心模块配置
+     * @param properties 核心装配配置，不得为 {@code null}
      */
     public Ddd4jCoreGuiceModule(Ddd4jCoreProperties properties) {
         this(properties, new Ddd4jJavalinBootstrapContext(""));
     }
 
     /**
-     * 使用指定配置和启动上下文创建核心模块。
+     * 使用指定配置与应用扫描包创建核心装配模块。
      *
-     * @param properties 核心模块配置
-     * @param bootstrapContext 启动上下文
+     * @param properties 核心装配配置，不得为 {@code null}
+     * @param bootstrapContext 生命周期参与者可见的应用扫描包上下文，不得为 {@code null}
      */
     public Ddd4jCoreGuiceModule(Ddd4jCoreProperties properties,
                                 Ddd4jJavalinBootstrapContext bootstrapContext) {
@@ -94,7 +96,7 @@ public class Ddd4jCoreGuiceModule extends AbstractModule {
     /**
      * 使用应用扫描包创建默认核心模块。
      *
-     * @param basePackages 应用扫描包
+     * @param basePackages 逗号分隔的应用扫描包，空白时视为空扫描包
      * @return 默认核心装配模块
      */
     public static Ddd4jCoreGuiceModule defaults(String basePackages) {
@@ -113,7 +115,7 @@ public class Ddd4jCoreGuiceModule extends AbstractModule {
         Multibinder.newSetBinder(binder(), JavalinLifecycleParticipant.class);
         bind(Ddd4jJavalinRuntime.class).in(Singleton.class);
         // 核心 Module 组合（1）：ddd4j-runtime-guice 完整核心模块
-        install(new Ddd4jGuiceModule());
+        install(new GuiceDddModule());
         // 核心 Module 组合（2）：显式声明核心 SPI 绑定
         bind(SubjectProvider.class).to(GuiceSubjectProvider.class).in(Singleton.class);
         bind(I18nProvider.class).to(GuiceI18nProvider.class).in(Singleton.class);
@@ -121,14 +123,14 @@ public class Ddd4jCoreGuiceModule extends AbstractModule {
             bind(DomainEventPublisher.class).to(GuiceDomainEventPublisher.class).in(Singleton.class);
         } else {
             log.warn("ddd4j.core.domain-events-enabled=false; explicit DomainEventPublisher binding skipped "
-                    + "(the Ddd4jGuiceModule base binding remains active)");
+                    + "(the GuiceDddModule base binding remains active)");
         }
     }
 
     /**
      * 当前装配配置。可见于启动入口与测试。
      *
-     * @return 当前核心模块配置
+     * @return 本模块使用的不可变配置实例
      */
     public Ddd4jCoreProperties getProperties() {
         return properties;

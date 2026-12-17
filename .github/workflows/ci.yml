@@ -5,10 +5,8 @@
 # - ddd4j core dependencies (io.ddd4j:*:2.0.x.20260630-SNAPSHOT) resolve from
 #   the Aliyun private Maven repository; credentials/settings come from the
 #   org secret MAVEN_SETTINGS_XML (written to ~/.m2/settings.xml).
-# - Root pom.xml has surefire <skip>true</skip> by default. We override with
-#   -DskipTests=false -Dsurefire.skip=false to actually run unit tests.
-# - The javalin-integration-tests profile is NOT activated here; only *Test.java
-#   files run (no Docker / Testcontainers needed).
+# - The pinned Maven 3 wrapper runs all unit tests and builds the packages in one reactor.
+# - JPA uses MySQL during unit tests. Each required broker gets its own verify job.
 
 name: CI
 
@@ -67,6 +65,7 @@ jobs:
           if size < 50:
               print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
               exit(1)
+          os.chmod(target, 0o600)
           ElementTree.parse(target)
           if '2624322-snapshot-3EoOv3' not in content:
               print('::error::settings.xml missing Aliyun snapshot repository')
@@ -74,12 +73,95 @@ jobs:
           print('Maven settings validated')
           "
 
-      # ── 4. Unit tests (Maven 3) ───────────────────────────────────────
-      # Root pom disables surefire by default (<skip>true</skip>), so we
-      # must explicitly re-enable it.
-      - name: Run unit tests
-        run: mvn -U -Denforcer.skip=true -B test -DskipTests=false -Dsurefire.skip=false
+      # Resolve snapshots once and build independent modules on two workers.
+      - name: Check matrix contracts and Java type policy
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/check_no_records.py
+          python3 scripts/verify-catalog-samples.py
 
-      # ── 5. Package verification (no tests) ────────────────────────────
-      - name: Verify packaging
-        run: mvn -U -Denforcer.skip=true -B package -DskipTests -DskipITs
+      - name: Run unit tests and verify packaging
+        run: ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -T 2 clean package
+
+  infrastructure-integration:
+    name: Testcontainers infrastructure integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [ unit-tests ]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - broker: kafka
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-kafka
+          - broker: rabbitmq
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-rabbitmq
+          - broker: activemq
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-activemq
+          - broker: pulsar
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-pulsar
+          - broker: nats
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-nats
+          - broker: sqs
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-sqs
+          - broker: redis-stream
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-redis-stream
+          - broker: mqtt
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-mqtt
+          - broker: rocketmq
+            module: ddd4j-javalin-mq/ddd4j-javalin-mq-rocketmq
+    steps:
+      - name: Checkout ddd4j-javalin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          overwrite-settings: true
+
+      - name: Write Maven settings from org secret
+        env:
+          MAVEN_SETTINGS_XML: ${{ secrets.MAVEN_SETTINGS_XML }}
+        shell: bash
+        run: |
+          install -d -m 700 "$HOME/.m2"
+          umask 077
+          python3 -c "
+          import os
+          from xml.etree import ElementTree
+          content = os.environ.get('MAVEN_SETTINGS_XML', '')
+          target = os.path.expanduser('~/.m2/settings.xml')
+          with open(target, 'w') as settings_file:
+              settings_file.write(content)
+          size = os.path.getsize(target)
+          if size < 50:
+              print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
+              exit(1)
+          os.chmod(target, 0o600)
+          ElementTree.parse(target)
+          if '2624322-snapshot-3EoOv3' not in content:
+              print('::error::settings.xml missing Aliyun snapshot repository')
+              exit(1)
+          print('Maven settings validated')
+          "
+
+      - name: Clear stale SNAPSHOT metadata cache
+        run: |
+          find "$HOME/.m2/repository/io/ddd4j" -name 'maven-metadata-*.xml' -delete 2>/dev/null || true
+          find "$HOME/.m2/repository/io/ddd4j" -name '*.sha1' -delete 2>/dev/null || true
+          find "$HOME/.m2/repository/io/ddd4j" -name '*.md5' -delete 2>/dev/null || true
+
+      - name: Verify Docker daemon
+        run: docker info
+
+      - name: "Run IT: ${{ matrix.broker }}"
+        run: >-
+          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -DskipITs=false
+          -Pjavalin-integration-tests
+          -pl "${{ matrix.module }}" -am clean verify
+
+      - name: Require broker-specific Failsafe scenarios
+        run: python3 scripts/verify_mq_it.py --broker "${{ matrix.broker }}"

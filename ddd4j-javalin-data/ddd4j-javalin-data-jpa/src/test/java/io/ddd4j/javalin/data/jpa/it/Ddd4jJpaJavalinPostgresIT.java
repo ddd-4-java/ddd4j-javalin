@@ -29,7 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class Ddd4jJpaJavalinPostgresIT {
 
     @SuppressWarnings("resource")
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer();
+    // 本套用例会写入或清理表，其他维护线并行构建时必须使用独立数据库。
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgresTestContainerFixture().newContainer()
+            .withReuse(false);
 
     @Test
     void shouldCommitRollbackAndCloseEntityManagers() {

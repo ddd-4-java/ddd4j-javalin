@@ -1066,3 +1066,18 @@ GitHub Actions.
   Javalin 6.7.0/7.1.0/7.2.3. The latest ddd4j-core and ddd4j-javalin-web POM/JAR metadata resolved, and all downloaded
   sources/javadoc archives passed ZIP integrity checks. Phase C Step 4 remains open only because final GitHub jobs still
   terminate before step execution at the organization billing gate.
+
+## 2026-12-15 商品交易示例的本地验收
+
+- [x] 按 [示例指南](../../../ddd4j-javalin-samples/README.md) 比对三条 DDD4J 维护线，在各自的 JDK 和 Maven Wrapper 下独立构建。交易沿用本线 MyBatis，商品维护和分页分别验证 JPA、增强后的 Panache 和 R2DBC。
+- [x] 先构建 `catalog-panache` 可选模块，再对默认 53 个模块执行 `clean verify`，开启单元测试和 `javalin-integration-tests`。每条线选跑 22 个集成用例，覆盖真实 HTTP、MySQL、PostgreSQL、Outbox 和认证。另以隔离容器执行 `OidcKeycloakIT`、`Ddd4jSecurityKeycloakSmokeIT` 和 `ProductionStartupAcceptanceIT`，验证令牌、重复请求冲突、RabbitMQ 投递与停服清理。
+- [x] 按 Surefire 与 Failsafe 报告去重统计，6.7.x 通过 173 个单元测试和 25 个集成测试，7.1.x、7.2.x 各通过 152 个单元测试和 25 个集成测试。以上用例无失败、错误和跳过。三线共享 `CatalogHttpIT.verifyManagement`，覆盖改价回滚、旧订单价格快照、库存竞争与取消释放。另验证 R2DBC 取消时回滚并释放行锁。
+- 本次只验证本地构建和上述集成范围。未覆盖全部消息中间件、空缓存发布消费、远端 CI、集群压测和生产环境验收。
+
+## 2026-12-16 共享模块与独立交易入口的本地验收
+
+- [x] 以 DDD4J 2.0.x 本地工作区的 12 个共享模块为来源，替换原 `sample-catalog`，本线 7.1.x 使用 JDK 17、Maven 3、DDD4J 2.0.x。九个入口与五套交易仓储均进默认构建。调用路径、启动方式和重放步骤见[示例指南](../../../ddd4j-javalin-samples/README.md)。
+- [x] 每个入口独立创建 MySQL，启动打包的应用进程。五套仓储分别覆盖商品与订单分页、批量改价失败回滚、历史快照、库存竞争与释放、支付重试、履约和租户隔离。另验证 CQRS 重建、Sa-Token 与 Shiro 权限、R2DBC 取消回滚。本线使用 Jakarta 实体和 Quarkus 3.40.1.2 增强 Panache。
+- [x] 在 73 个模块执行启用单元测试的 `clean verify` 与 `javalin-integration-tests` 选定用例。首次构建出现容器启动超时，拆分后补跑失败及受影响模块。按模块和用例去重，最终 227 个单元测试、33 个集成测试通过，无错误、失败或跳过。其中示例 77 个单元测试、25 个集成测试。运行包与报告通过 `scripts/verify-catalog-samples.py --reports`，Java 类型扫描和扫描器自测通过。
+- [x] 额外的集成范围包括 MySQL、PostgreSQL、Keycloak 令牌及启动验收中的 RabbitMQ 投递和停服。Docker 可写层空间不足时为一次性容器使用临时内存盘，串行启动 Keycloak。仅在测试环境调整资源，不改变仓库的断言和超时。
+- 本地结果不覆盖全部消息中间件、空缓存发布消费、远端 CI、生产身份源、数据库迁移、集群压测和上线验收。示例的本机演示账号、自动建表和请求头信任策略仅限隔离演示。

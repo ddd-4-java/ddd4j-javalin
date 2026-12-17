@@ -154,6 +154,8 @@ Maven 4。
 
 Kafka、RabbitMQ、ActiveMQ、Pulsar、NATS、SQS、Redis Stream、MQTT、RocketMQ 均须通过 Guice 装配和发布消费往返。RabbitMQ 还须验证拒绝确认和重投，Redis Stream 还须验证待处理消息恢复。缺少报告、错配、缺少具名用例、失败或跳过均会阻断对应作业。
 
+打包作业启动独立 Redis，执行 Sa-Token 的 JWT_SIMPLE 登录、授权、续期、吊销、租户隔离和审计测试。脚本检查 Surefire 报告中的具名场景、运行模式和实际类路径。缺少测试、跳过、失败或 Bouncy Castle 的 bcprov、bcpkix、bcutil 三个 jdk18on 组件版本不一致都会阻断 CI。依赖管理沿用本线父 POM 的 `bcprov.version`。
+
 ### 本地验收
 
 先准备可用的 Docker、Maven 私服配置和仅供测试的本地 Redis。设置 `TEST_REDIS_PORT` 为该实例的端口。JPA 单测也会启动 MySQL 容器。
@@ -163,9 +165,19 @@ python3 -B -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/check_no_records.py
 ./mvnw -B -ntp clean verify -Pjavalin-integration-tests \
   -DskipTests=false -Dsurefire.skip=false -DskipITs=false \
-  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}" -Dddd4j.test.satoken.session=true
+  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}"
+python3 scripts/verify_satoken_redis.py
 python3 scripts/verify_mq_it.py
 python3 scripts/verify-catalog-samples.py --reports
+```
+
+两轮完整验收均使用默认 JWT_SIMPLE 模式。另行验证 Session 模式时，单独执行以下命令，避免用 Session 结果代替 JWT 签名回归。该命令会刷新 Sa-Token 测试报告，请在核对完对应的 JWT 报告后执行。
+
+```bash
+./mvnw -B -ntp -pl :ddd4j-javalin-auth-satoken -am test \
+  -DskipTests=false -Dsurefire.skip=false -Dtest=SaTokenHttpRedisTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dddd4j.test.satoken.session=true \
+  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}"
 ```
 
 单独检查一个消息模块时，例如 Kafka，可用 `-pl :ddd4j-javalin-mq-kafka -am` 限定上述 Maven 命令，再执行 `python3 scripts/verify_mq_it.py --broker kafka`。全量执行还会验证生产模式启动和九个交易示例入口。ONS、TDMQ 需要外部云服务，Mica MQTT 有已登记的客户端缺陷，三者保留原有禁用标记。
@@ -177,7 +189,8 @@ python3 scripts/verify-catalog-samples.py --reports
 ```bash
 ./mvnw -B -ntp clean verify -Pquality \
   -DskipTests=false -Dsurefire.skip=false \
-  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}" -Dddd4j.test.satoken.session=true
+  -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}"
+python3 scripts/verify_satoken_redis.py
 ```
 
 在执行测试的模块核查 `target/jacoco.exec` 和 `target/site/jacoco/jacoco.xml`。在包含生产代码的模块核查 `target/spotbugsXml.xml`，并核对 `target/dependency-check/` 下的 HTML、JSON 和依赖清单。未执行测试的模块不能按已覆盖计算。

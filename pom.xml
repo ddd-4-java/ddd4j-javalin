@@ -138,6 +138,17 @@
         </pluginRepository>
     </pluginRepositories>
 
+    <!-- 2.0.x 的父 BOM 已在根项目引入较旧的 bcutil，根项目和所有子模块必须一起对齐。 -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcutil-jdk18on</artifactId>
+                <version>${bcprov.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <!-- 测试必须显式提供 SLF4J provider，避免日志静默回退 NOP。 -->
         <dependency>

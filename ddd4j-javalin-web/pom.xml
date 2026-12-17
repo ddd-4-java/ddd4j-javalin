@@ -52,7 +52,7 @@
             <groupId>com.google.inject</groupId>
             <artifactId>guice</artifactId>
         </dependency>
-        <!-- JavalinTestFixture 在本模块公开，生命周期注解由测试使用者提供。 -->
+        <!-- 主源码中的 JavalinTestFixture 使用 JUnit 5 的 @BeforeEach 和 @AfterEach。编译需要 API，测试运行时由使用方提供。 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>

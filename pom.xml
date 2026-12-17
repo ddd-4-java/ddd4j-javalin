@@ -46,6 +46,7 @@
         <subproject>ddd4j-javalin-ddd</subproject>
         <subproject>ddd4j-javalin-core</subproject>
         <subproject>ddd4j-javalin-web</subproject>
+        <subproject>ddd4j-javalin-test-transport</subproject>
         <subproject>ddd4j-javalin-testcontainers</subproject>
         <subproject>ddd4j-javalin-cache</subproject>
         <subproject>ddd4j-javalin-data</subproject>
@@ -210,12 +211,13 @@
                                     <bannedDependencies>
                                         <searchTransitive>true</searchTransitive>
                                         <excludes>
+                                            <exclude>com.github.docker-java:docker-java-transport-zerodep</exclude>
                                             <exclude>org.bouncycastle:*-jdk15on</exclude>
                                             <exclude>org.bouncycastle:bcprov-lts8on</exclude>
                                             <!-- Pulsar 的 pkg 包内嵌另一套 BC，普通依赖树无法展开。 -->
                                             <exclude>org.apache.pulsar:bouncy-castle-bc</exclude>
                                         </excludes>
-                                        <message>请使用本分支统一管理的 Bouncy Castle jdk18on，检查 Pulsar 传递依赖。</message>
+                                        <message>禁止内嵌 Docker HTTP 依赖或重复的 Bouncy Castle 提供者，请检查传递依赖。</message>
                                     </bannedDependencies>
                                 </rules>
                             </configuration>

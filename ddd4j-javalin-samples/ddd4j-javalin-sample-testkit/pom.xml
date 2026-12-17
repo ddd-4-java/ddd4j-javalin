@@ -6,6 +6,9 @@
         <relativePath>..</relativePath>
     </parent>
     <artifactId>ddd4j-javalin-sample-testkit</artifactId>
+    <properties>
+        <javalin.testInfrastructure>true</javalin.testInfrastructure>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>io.ddd4j.javalin</groupId>
@@ -30,8 +33,20 @@
             <artifactId>assertj-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.ddd4j.javalin</groupId>
+            <artifactId>ddd4j-javalin-test-transport</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>mysql</artifactId>
+            <!-- 下游未导入本项目 BOM 时，也要阻断 mysql → jdbc → testcontainers 的内嵌传输。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.github.docker-java</groupId>
+                    <artifactId>docker-java-transport-zerodep</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- Testcontainers 1.x 的 GenericContainer 实现 JUnit 4 TestRule。 -->
         <dependency>

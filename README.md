@@ -172,17 +172,17 @@ python3 scripts/verify-catalog-samples.py --reports
 
 ### 质量报告
 
-在保存集成测试报告后单独执行以下命令。这里使用每周依赖检查的扫描器版本。可通过环境变量 `NVD_API_KEY` 提供 API 密钥，或使用 Dependency-Check 的 `nvdDatafeedUrl` 指定 NVD 数据源。不同主版本的扫描器需使用独立的缓存目录。
+在保存集成测试报告后单独执行以下命令。根 POM 与每周依赖检查统一使用 Dependency-Check 13.0.0。可通过环境变量 `NVD_API_KEY` 提供 API 密钥，或使用 Dependency-Check 的 `nvdDatafeedUrl` 指定 NVD 数据源。不同主版本的扫描器需使用独立的缓存目录。
 
 ```bash
-./mvnw -B -ntp clean verify -Pquality -Ddependency-check.version=13.0.0 \
+./mvnw -B -ntp clean verify -Pquality \
   -DskipTests=false -Dsurefire.skip=false \
   -Dddd4j.test.redis.port="${TEST_REDIS_PORT:?}" -Dddd4j.test.satoken.session=true
 ```
 
 在执行测试的模块核查 `target/jacoco.exec` 和 `target/site/jacoco/jacoco.xml`。在包含生产代码的模块核查 `target/spotbugsXml.xml`，并核对 `target/dependency-check/` 下的 HTML、JSON 和依赖清单。未执行测试的模块不能按已覆盖计算。
 
-`quality` 保留 SpotBugs 的 Max / Low 分析设置和报告模式。OWASP 分析异常阻断构建，既有 `failBuildOnCVSS=11` 仅报告漏洞。每周依赖维护另按 [分支策略](.github/dependency-policy.json) 的 CVSS 7 阈值检查。查看构建结果时须同时审查发现项和数据源可用性。
+`quality` 保留 SpotBugs 的 Max / Low 分析设置，报告所有优先级，高优先级告警或分析错误阻断构建。OWASP 分析异常阻断构建，既有 `failBuildOnCVSS=11` 仅报告漏洞。每周依赖维护另按 [分支策略](.github/dependency-policy.json) 的 CVSS 7 阈值检查。查看构建结果时须同时审查发现项和数据源可用性。
 
 正式发布前仍需核对上游 DDD4J 对应版本的 Verify / Deploy 与空 Maven 仓库消费结果。详见 [发布手册](RELEASE.md) 和 [生产就绪设计](docs/superpowers/specs/2026-08-16-production-readiness-design.md)。
 

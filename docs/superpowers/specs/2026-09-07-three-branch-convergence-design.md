@@ -270,3 +270,11 @@ Javalin 应用自行创建的异步任务不继承 Servlet 线程上的 Sa-Token
 - Kafka、RabbitMQ、ActiveMQ、Pulsar、NATS、SQS、Redis Stream、MQTT、RocketMQ 各一项。每项要求 Failsafe 报告中 Guice 装配与发布消费往返均成功。RabbitMQ 另验持久化失败后拒绝确认与重投，Redis Stream 另验待处理消息恢复。报告缺失、错配、失败、报错或跳过均阻断。继承的测试按最终执行类核对。
 - 本地全量验收从 clean 开始，启用 javalin-integration-tests 和 Sa-Token Redis 会话，覆盖生产模式启动、五种持久化及九个独立入口。保留 ONS、TDMQ、Mica MQTT 的既有环境限制。
 - 单独执行 quality 的 clean verify 和 SpotBugs 检查。核查 JaCoCo 执行数据、有效 XML 覆盖率、依赖检查的 HTML 与非空 JSON、SpotBugs XML 和分析错误。保持原有报告阈值，报告分析发现和验证限制。每周依赖更新的 CVSS 策略独立保留。
+
+## 2026-12-17 依赖与质量验收
+
+- 三条线的 `quality` 使用 OWASP Dependency-Check 13.0.0。保留扫描异常阻断、CVSS 报告策略、独立的每周阈值和 JaCoCo 检查。
+- SpotBugs 以 Max / Low 生成完整报告。高优先级告警阻断构建。Panache 从网卡派生节点号失败时复用安全随机源，节点位数、序列和时间戳规则保持一致。
+- 三条线的 JDBC 运行时使用 MySQL Connector/J 26.10.0。6.7.x 保留 Javalin 6.7.0，对齐 Jetty 11.0.26 和 Apache Shiro 3.0.2。Jetty 11 的公开修订版仍有已知风险，交付时保留并列明扫描发现。
+- 分别验证完整集成测试、生产模式启动、消息矩阵和质量报告。检查实际解析及打包的依赖，禁止通过排除扫描项消除告警。
+- RocketMQ 测试夹具从 JAR 解压无密钥的 broker.conf 后，以 0444 复制到容器。即使宿主使用 umask 077，非文件属主的 Broker 也能读取配置并完成消息往返。

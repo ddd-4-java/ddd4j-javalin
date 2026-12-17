@@ -65,7 +65,9 @@
         <java.version>21</java.version>
         <!-- quality 使用根项目统一的扫描与覆盖率版本。 -->
         <spotbugs.version>4.8.6.6</spotbugs.version>
-        <dependency-check.version>10.0.4</dependency-check.version>
+        <dependency-check.version>13.0.0</dependency-check.version>
+        <!-- 继承的默认执行与 quality 共用扫描器版本，各自的启用条件保持不变。 -->
+        <maven-dependency-check-plugin.version>${dependency-check.version}</maven-dependency-check-plugin.version>
         <jacoco.version>0.8.12</jacoco.version>
         <jacoco.agent.argLine></jacoco.agent.argLine>
         <!-- Javadoc 门禁：默认全量强校验（doclint all 含 missing 组 + failOnWarnings + failOnError）。
@@ -503,7 +505,8 @@
                         <configuration>
                             <effort>Max</effort>
                             <threshold>Low</threshold>
-                            <failOnError>false</failOnError>
+                            <failThreshold>High</failThreshold>
+                            <failOnError>true</failOnError>
                         </configuration>
                         <executions>
                             <execution>

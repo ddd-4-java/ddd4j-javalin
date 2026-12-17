@@ -32,6 +32,14 @@ jobs:
     name: Unit Tests & Build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      redis:
+        image: redis:7.4.11-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s
+          --health-timeout 3s --health-retries 15
 
     steps:
       # ── 1. Checkout ───────────────────────────────────────────────────
@@ -100,7 +108,12 @@ jobs:
           python3 scripts/verify-catalog-samples.py
 
       - name: Run unit tests and verify packaging
-        run: ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -T 2 clean package
+        run: >-
+          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -T 2
+          -Dddd4j.test.redis.port=${{ job.services.redis.ports['6379'] }} clean package
+
+      - name: Require Sa-Token JWT login with Redis and aligned Bouncy Castle
+        run: python3 scripts/verify_satoken_redis.py
 
   infrastructure-integration:
     name: Testcontainers infrastructure integration

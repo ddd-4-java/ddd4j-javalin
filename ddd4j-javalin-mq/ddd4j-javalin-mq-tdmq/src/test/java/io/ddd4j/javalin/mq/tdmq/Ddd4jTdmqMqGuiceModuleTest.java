@@ -6,7 +6,13 @@ import io.ddd4j.mq.MQClient;
 import io.ddd4j.mq.MQProperties;
 import io.ddd4j.mq.tdmq.TdmqMQClient;
 import io.ddd4j.mq.tdmq.TdmqProperties;
+import org.apache.pulsar.common.util.SecurityUtility;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.Test;
+
+import java.security.KeyFactory;
+import java.security.NoSuchAlgorithmException;
+import java.security.Provider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -36,5 +42,12 @@ class Ddd4jTdmqMqGuiceModuleTest {
         assertSame(client, resolvedMqClient);
         assertSame(props, resolvedProps);
         assertEquals("tdmq", resolvedMqClient.impl());
+    }
+
+    @Test
+    void shouldLoadPulsarKeyFactoryFromApplicationProvider() throws NoSuchAlgorithmException {
+        Provider provider = SecurityUtility.getProvider();
+        assertSame(BouncyCastleProvider.class, provider.getClass());
+        assertSame(provider, KeyFactory.getInstance("RSA", provider).getProvider());
     }
 }

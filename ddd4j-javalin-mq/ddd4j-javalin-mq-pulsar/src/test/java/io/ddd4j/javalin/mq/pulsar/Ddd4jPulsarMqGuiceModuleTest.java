@@ -6,7 +6,13 @@ import io.ddd4j.mq.MQClient;
 import io.ddd4j.mq.MQProperties;
 import io.ddd4j.mq.pulsar.PulsarMQClient;
 import io.ddd4j.mq.pulsar.PulsarProperties;
+import org.apache.pulsar.common.util.SecurityUtility;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.Test;
+
+import java.security.Provider;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -36,5 +42,12 @@ class Ddd4jPulsarMqGuiceModuleTest {
         assertSame(client, resolvedMqClient);
         assertSame(props, resolvedProps);
         assertEquals("pulsar", resolvedMqClient.impl());
+    }
+
+    @Test
+    void shouldLoadX509FromApplicationProvider() throws CertificateException {
+        Provider provider = SecurityUtility.getProvider();
+        assertSame(BouncyCastleProvider.class, provider.getClass());
+        assertSame(provider, CertificateFactory.getInstance("X.509", provider).getProvider());
     }
 }

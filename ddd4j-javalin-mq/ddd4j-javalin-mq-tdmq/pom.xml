@@ -12,7 +12,7 @@
     <artifactId>ddd4j-javalin-mq-tdmq</artifactId>
     <description>
         ddd4j-javalin MQ - tdmq（腾讯云 TDMQ）：Guice 桥接 ddd4j-mq-tdmq 的 BrokerAdapter 装配。
-        业务方提供 TdmqClient（或用默认 TdmqClientPlaceholder），Module 装配 ddd4j 组件。
+        业务方提供 TdmqMQClient，模块将其绑定到 MQClient。
     </description>
     <dependencies>
         <dependency>
@@ -24,9 +24,16 @@
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-mq-tdmq</artifactId>
             <version>${ddd4j.version}</version>
+            <!-- Pulsar 直接加载本线受管的 jdk18on，避免私有打包的 BC 与应用类路径混用。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.pulsar</groupId>
+                    <artifactId>bouncy-castle-bc</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
-        <!-- ======== 测试：验证 Guice 装配 + 契约解析（用 mock TdmqClient，无需真实 TDMQ）======== -->
+        <!-- ======== 测试：验证 Guice 装配 + 契约解析（无需真实 TDMQ）======== -->
         <dependency>
             <groupId>io.ddd4j.javalin</groupId>
             <artifactId>ddd4j-javalin-testcontainers</artifactId>

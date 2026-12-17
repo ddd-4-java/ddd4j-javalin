@@ -11,7 +11,7 @@
 # - settings.xml is raw XML in the organization secret
 # - Empty or malformed XML is rejected before Maven runs
 # - Stale SNAPSHOT metadata cleared before dependency resolution
-# - Maven flags: -U -Denforcer.skip=true -B (always)
+# - Use the project wrapper with Enforcer enabled.
 # - Testcontainers IT: separate required matrix job
 
 name: CI
@@ -73,6 +73,7 @@ jobs:
           if size < 50:
               print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
               exit(1)
+          os.chmod(target, 0o600)
           ElementTree.parse(target)
           if '2624322-snapshot-3EoOv3' not in content:
               print('::error::settings.xml does not reference 2624322-snapshot-3EoOv3')
@@ -99,17 +100,14 @@ jobs:
           echo "Cleared stale cache for io.ddd4j + io.javalin"
 
 
-      # ── 4. Unit tests (Maven 4 via wrapper) ───────────────────────────
-      # Root pom disables surefire by default (<skip>true</skip>), so we
-      # must explicitly re-enable it.
-      - name: Run unit tests
-        run: ./mvnw -U -Denforcer.skip=true -B test -DskipTests=false -Dsurefire.skip=false
+      - name: Check matrix contracts and Java type policy
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/check_no_records.py
+          python3 scripts/verify-catalog-samples.py
 
-      # ── 5. Package verification (no tests) ────────────────────────────
-      - name: Verify packaging
-        # Use compile (not package) to verify main sources without reading
-        # Maven 4 generated jars (manifest format incompatible with compiler).
-        run: ./mvnw -U -Denforcer.skip=true -B compile
+      - name: Run unit tests and verify packaging
+        run: ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -T 2 clean package
 
   infrastructure-integration:
     name: Testcontainers infrastructure integration
@@ -168,6 +166,7 @@ jobs:
           if size < 50:
               print('::error::MAVEN_SETTINGS_XML produced invalid settings.xml (too small)')
               exit(1)
+          os.chmod(target, 0o600)
           ElementTree.parse(target)
           if '2624322-snapshot-3EoOv3' not in content:
               print('::error::settings.xml missing Aliyun config')
@@ -186,7 +185,9 @@ jobs:
 
       - name: "Run IT: ${{ matrix.broker }}"
         run: >-
-          ./mvnw -U -Denforcer.skip=true -B verify
+          ./mvnw -U -B -ntp -DskipTests=false -Dsurefire.skip=false -DskipITs=false
           -Pjavalin-integration-tests
-          -pl ${{ matrix.module }}
-          -am
+          -pl "${{ matrix.module }}" -am clean verify
+
+      - name: Require broker-specific Failsafe scenarios
+        run: python3 scripts/verify_mq_it.py --broker "${{ matrix.broker }}"

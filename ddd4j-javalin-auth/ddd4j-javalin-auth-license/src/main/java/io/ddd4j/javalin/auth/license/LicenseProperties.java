@@ -15,6 +15,10 @@ import lombok.Setter;
 @Setter
 public class LicenseProperties {
 
+    /** 创建使用默认配置的许可证属性，供宿主绑定外部设置。 */
+    public LicenseProperties() {
+    }
+
     /** 配置键前缀（{@code ddd4j.auth.license}）。 */
     public static final String PREFIX = "ddd4j.auth.license";
 

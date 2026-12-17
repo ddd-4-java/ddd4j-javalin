@@ -1,7 +1,7 @@
 package io.ddd4j.javalin.validation;
 
-import io.ddd4j.extension.validation.FileValidationPolicy;
-import io.ddd4j.extension.validation.FileValidationService;
+import io.github.easy4j.validation.file.FileValidationPolicy;
+import io.github.easy4j.validation.file.FileValidationService;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.UploadedFile;
 import jakarta.servlet.http.Part;
@@ -35,7 +35,7 @@ class JavalinFileValidatorTest {
         assertThatThrownBy(() -> validator.validate(uploadedFile, pdfPolicy()))
                 .isInstanceOf(BadRequestResponse.class)
                 .satisfies(exception -> assertThat(((BadRequestResponse) exception).getDetails())
-                        .containsEntry("code", "TYPE_UNDETECTABLE"));
+                        .containsEntry("code", "SIGNATURE_MISMATCH"));
     }
 
     private FileValidationPolicy pdfPolicy() {

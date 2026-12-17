@@ -21,6 +21,11 @@
     </description>
 
     <dependencies>
+        <!-- Javalin 的异常翻译和 ctx.json 需要实际 JSON 映射器。 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.ddd4j.javalin</groupId>
             <artifactId>ddd4j-javalin-core</artifactId>
@@ -31,7 +36,7 @@
             <artifactId>ddd4j-web-javalin</artifactId>
             <version>${ddd4j.version}</version>
         </dependency>
-        <!-- ddd4j runtime guice（提供 Ddd4jGuiceModule） -->
+        <!-- ddd4j runtime guice（提供 GuiceDddModule） -->
         <dependency>
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-runtime-guice</artifactId>
@@ -47,10 +52,11 @@
             <groupId>com.google.inject</groupId>
             <artifactId>guice</artifactId>
         </dependency>
-        <!-- JavalinTestFixture is a public main-source base class with JUnit lifecycle hooks. -->
+        <!-- 主源码中的 JavalinTestFixture 使用 JUnit 5 的 @BeforeEach 和 @AfterEach。编译需要 API，测试运行时由使用方提供。 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 

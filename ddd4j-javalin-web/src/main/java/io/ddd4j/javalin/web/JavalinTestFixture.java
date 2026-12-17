@@ -8,7 +8,7 @@ import com.google.inject.Singleton;
 import io.ddd4j.core.ddd.event.DomainEventPublisher;
 import io.ddd4j.core.i18n.I18nProvider;
 import io.ddd4j.core.subject.SubjectProvider;
-import io.ddd4j.guice.DddAnnotationModule;
+import io.ddd4j.guice.module.GuiceAnnotationModule;
 import io.ddd4j.guice.context.GuiceContext;
 import io.ddd4j.guice.event.GuiceDomainEventPublisher;
 import io.ddd4j.guice.i18n.GuiceI18nProvider;
@@ -49,6 +49,10 @@ import java.util.function.Consumer;
  * }</pre>
  */
 public abstract class JavalinTestFixture {
+
+    /** 由测试子类构造，服务器和客户端在每个测试开始前初始化。 */
+    protected JavalinTestFixture() {
+    }
 
     /** 每个测试用例启动的 Javalin 实例，监听随机空闲端口。 */
     protected Javalin app;
@@ -103,14 +107,14 @@ public abstract class JavalinTestFixture {
 
         Module webModule = new Ddd4jJavalinAutoConfiguration(properties);
         java.util.List<Module> head = new java.util.ArrayList<>();
-        // The full Ddd4jGuiceModule binds DefaultProjectionService which lacks an
+        // The full GuiceDddModule binds DefaultProjectionService which lacks an
         // @Inject constructor in ddd4j 2.0.x; provide the minimum SPIs manually.
         head.add(new MinimalSpiModule());
-        // Skip DddAnnotationModule when no base packages are supplied (avoid ClassGraph
+        // Skip GuiceAnnotationModule when no base packages are supplied (avoid ClassGraph
         // NoOp errors when running fixture-only integration tests).
         String[] basePackages = basePackages();
         if (Objects.nonNull(basePackages) && basePackages.length > 0) {
-            head.add(new DddAnnotationModule(basePackages));
+            head.add(new GuiceAnnotationModule(basePackages));
         }
         head.add(webModule);
         Module[] extras = extraModules();
@@ -186,7 +190,7 @@ public abstract class JavalinTestFixture {
 
     /**
      * Minimal SPI bindings for the Javalin web layer to start in isolation. We avoid the
-     * full {@code Ddd4jGuiceModule} because it transitively pulls in
+     * full {@code GuiceDddModule} because it transitively pulls in
      * {@code DefaultProjectionService} which currently has no {@code @Inject}
      * constructor (tracked upstream as ddd4j 2.0.x issue).
      */

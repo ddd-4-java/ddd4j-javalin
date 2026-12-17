@@ -1,9 +1,15 @@
 package io.ddd4j.javalin.auth;
 
 import com.google.inject.AbstractModule;
+import com.google.inject.Inject;
+import com.google.inject.Injector;
+import com.google.inject.Key;
 import io.ddd4j.core.subject.SubjectProvider;
 import io.ddd4j.core.util.SubjectKit;
+import io.ddd4j.guice.Ddd4jGuiceRuntime;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
 
 /**
  * ddd4j-javalin-auth 各认证整合模块（license / satoken / security / shiro）的
@@ -16,8 +22,7 @@ import lombok.extern.slf4j.Slf4j;
  *       （如 sa-token 的注解处理器）</li>
  *   <li><b>SubjectProvider 注册</b>：子类通过 {@link #subjectProvider()} 提供实例
  *       （返回 {@code null} 表示本模块不注册，如 license），基类负责
- *       {@code bind(SubjectProvider.class)} eager 单例绑定 + 写回 {@link SubjectKit}
- *       静态注册中心（对标 Spring 的 {@code SubjectRegistrar} BeanPostProcessor）</li>
+ *       绑定单例。完整运行时使用可撤销的 SPI 注册，独立使用才写入 {@link SubjectKit} 的静态回退。</li>
  * </ol>
  *
  * <p>各认证框架的静态异常处理器（{@code registerExceptionHandler(Javalin)}）因异常类型
@@ -42,7 +47,7 @@ public abstract class AbstractAuthJavalinModule extends AbstractModule {
     protected final void configure() {
         // 1. 子模块自有装配（Properties 绑定、broker 特定组件等）
         configureModule();
-        // 2. 共享 SubjectProvider 装配：eager 绑定 + SubjectKit 写回
+        // 2. 注册主体提供器
         registerSubjectProvider();
     }
 
@@ -64,21 +69,23 @@ public abstract class AbstractAuthJavalinModule extends AbstractModule {
     }
 
     /**
-     * 共享装配：eager 绑定 SubjectProvider（单例）并写回 SubjectKit 静态注册中心，
-     * 保证 {@code SubjectKit.getSubject()/login()/isLogin()} 等全局可用，
-     * 无需业务方手动注册。
+     * 宿主内的 SubjectKit 优先读取运行时注册的 SPI，避免停服后仍能使用过期的提供器。
      */
     private void registerSubjectProvider() {
         SubjectProvider provider = subjectProvider();
-        if (provider == null) {
+        if (Objects.isNull(provider)) {
             return;
         }
-        // 创建 SubjectProvider 实例并 eager 绑定（单例）
         bind(SubjectProvider.class).toInstance(provider);
-        // 【关键】对标 Spring SubjectRegistrar（BeanPostProcessor）：
-        // Injector 创建即把 SubjectProvider 写回 SubjectKit 静态注册中心。
-        SubjectKit.register(provider);
-        log.info("{} registered to SubjectKit (eager, at Injector creation)",
-                provider.getClass().getSimpleName());
+        // 所有模块完成配置后再判断，避免受 Guice 安装顺序影响。
+        requestInjection(new Object() {
+            @Inject
+            void registerStandalone(Injector injector) {
+                if (Objects.isNull(injector.getExistingBinding(Key.get(Ddd4jGuiceRuntime.class)))) {
+                    SubjectKit.register(provider);
+                    log.debug("Registered standalone SubjectProvider {}", provider.getClass().getSimpleName());
+                }
+            }
+        });
     }
 }

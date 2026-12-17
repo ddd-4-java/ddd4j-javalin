@@ -37,9 +37,20 @@ class MqContextPropagatorTest {
 
     @AfterEach
     void cleanup() {
-        MqContextPropagator.clearCache();
         BaseContext.remove(MqContextPropagator.SNAPSHOT_REGISTRY_KEY);
         ThreadContext.clear();
+    }
+
+    @Test
+    void shouldNotExposeSnapshotsFromAPreviousRuntime() {
+        ThreadContext.put(CAPTURABLE_KEY, "first-runtime");
+        MQEvent previous = newEvent("previous");
+        MqContextPropagator.capture(previous);
+        BaseContext.remove(MqContextPropagator.SNAPSHOT_REGISTRY_KEY);
+        ThreadContext.clear();
+
+        assertThat(MqContextPropagator.restore(previous)).isNull();
+        assertThat((String) ThreadContext.get(CAPTURABLE_KEY)).isNull();
     }
 
     @Test

@@ -17,6 +17,7 @@
     <properties>
         <!-- Javalin 专属：HTTP 框架版本 -->
         <javalin.version>7.2.3</javalin.version>
+        <mysql.version>26.10.0</mysql.version>
 
         <!-- Javalin 专属：legacy javax.servlet（ddd4j-dependencies 仅 pin jakarta.servlet） -->
         <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
@@ -43,6 +44,27 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- 上游管理项使用 revision，继承时会误取宿主版本。保持 Easy4J 与 DDD4J 同线。 -->
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-annotation</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-core</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-extension</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.easy4j</groupId>
+                <artifactId>mybatis-enhance-typehandler</artifactId>
+                <version>${ddd4j.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.glassfish.jaxb</groupId>
                 <artifactId>jaxb-runtime</artifactId>
@@ -57,7 +79,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- ddd4j Guice 适配（提供 3 个核心 SPI 的 Guice 实现 Ddd4jGuiceModule） -->
+            <!-- ddd4j Guice 适配（提供 3 个核心 SPI 的 Guice 实现 GuiceDddModule） -->
             <dependency>
                 <groupId>io.ddd4j</groupId>
                 <artifactId>ddd4j-runtime-guice</artifactId>

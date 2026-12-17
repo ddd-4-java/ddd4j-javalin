@@ -1,9 +1,10 @@
 package io.ddd4j.javalin.validation;
 
 import com.google.inject.AbstractModule;
-import io.ddd4j.extension.validation.FileContentCheckProvider;
-import io.ddd4j.extension.validation.FileValidationService;
-import io.ddd4j.extension.validation.OfficeFileTypeDetector;
+import io.github.easy4j.validation.provider.FileContentCheckProvider;
+import io.github.easy4j.validation.provider.FileContentCheckStrategy;
+import io.github.easy4j.validation.file.FileValidationService;
+import io.github.easy4j.validation.file.TikaFileTypeDetector;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -38,7 +39,7 @@ public final class Ddd4jValidationJavalinModule extends AbstractModule {
     @Override
     protected void configure() {
         FileValidationService validationService = new FileValidationService(
-                new OfficeFileTypeDetector(), contentCheckProviders);
+                new TikaFileTypeDetector(), new FileContentCheckStrategy(contentCheckProviders), (file, type) -> true);
         bind(FileValidationService.class).toInstance(validationService);
         bind(JavalinFileValidator.class);
     }

@@ -1,6 +1,7 @@
 package io.ddd4j.javalin.web;
 
 import com.google.inject.AbstractModule;
+import com.google.inject.multibindings.Multibinder;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import io.ddd4j.cache.CacheKit;
@@ -70,8 +71,10 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
     }
 
     /**
-     * Convenience overload that lets callers customise the public-path list without
-     * subclassing the module.
+     * 按给定的公开路径配置访问策略。
+     *
+     * @param paths 允许匿名访问的绝对路径
+     * @return 使用指定路径的 Web 装配模块
      */
     public static Ddd4jJavalinAutoConfiguration withPublicPaths(String... paths) {
         Ddd4jJavalinProperties props = new Ddd4jJavalinProperties();
@@ -80,7 +83,9 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
     }
 
     /**
-     * Convenience for tests: build a module with {@code port=0}.
+     * 创建仅监听回环地址、端口由系统分配的测试配置。
+     *
+     * @return 测试用 Web 装配模块
      */
     public static Ddd4jJavalinAutoConfiguration forTesting() {
         Ddd4jJavalinProperties props = new Ddd4jJavalinProperties();
@@ -90,7 +95,9 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
     }
 
     /**
-     * Static accessor for the convenience helpers above (e.g. {@link #withPublicPaths}).
+     * 查询默认开放的健康检查路径。
+     *
+     * @return 健康、就绪和存活检查的路径列表
      */
     public static List<String> defaultPublicPaths() {
         return Arrays.asList("/health", "/health/readiness", "/health/liveness");
@@ -98,6 +105,7 @@ public class Ddd4jJavalinAutoConfiguration extends AbstractModule {
 
     @Override
     protected void configure() {
+        Multibinder.newSetBinder(binder(), JavalinConfigCustomizer.class);
         if (!properties.isEnabled()) {
             log.info("ddd4j.web.javalin.enabled=false; Javalin web layer will not be installed");
             return;

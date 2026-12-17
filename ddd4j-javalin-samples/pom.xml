@@ -16,14 +16,31 @@
     </properties>
 
     <subprojects>
-        <!-- Auth 鉴权示例：演示 SubjectKit 统一鉴权入口（Javalin 编程式路由 + Guice）。
-             原有的 sample-druid（io.javalin.sample 独立体系 + 不完整 JOOQ 生成代码 +
-             引用已铲除的平行宇宙包）已移除，避免维护与 ddd4j 适配无关的腐烂示例。 -->
+        <subproject>ddd4j-javalin-sample-client</subproject>
+        <subproject>ddd4j-javalin-sample-domain</subproject>
+        <subproject>ddd4j-javalin-sample-app</subproject>
+        <subproject>ddd4j-javalin-sample-adapter-http</subproject>
+        <subproject>ddd4j-javalin-sample-infrastructure-common</subproject>
+        <subproject>ddd4j-javalin-sample-infrastructure-mybatis</subproject>
+        <subproject>ddd4j-javalin-sample-infrastructure-mybatisplus</subproject>
+        <subproject>ddd4j-javalin-sample-infrastructure-jpa</subproject>
+        <subproject>ddd4j-javalin-sample-infrastructure-r2dbc</subproject>
+        <subproject>ddd4j-javalin-sample-infrastructure-panache</subproject>
+        <subproject>ddd4j-javalin-sample-testkit</subproject>
+        <subproject>ddd4j-javalin-sample-bootstrap</subproject>
+        <subproject>ddd4j-javalin-sample-basic</subproject>
+        <subproject>ddd4j-javalin-sample-cqrs</subproject>
+        <subproject>ddd4j-javalin-sample-satoken</subproject>
+        <subproject>ddd4j-javalin-sample-shiro</subproject>
+        <subproject>ddd4j-javalin-sample-jpa</subproject>
+        <subproject>ddd4j-javalin-sample-mybatis</subproject>
+        <subproject>ddd4j-javalin-sample-mybatisplus</subproject>
+        <subproject>ddd4j-javalin-sample-panache</subproject>
+        <subproject>ddd4j-javalin-sample-r2dbc</subproject>
         <subproject>ddd4j-javalin-sample-auth-satoken</subproject>
         <subproject>ddd4j-javalin-sample-auth-security</subproject>
         <subproject>ddd4j-javalin-sample-auth-shiro</subproject>
         <subproject>ddd4j-javalin-sample-mybatis-testcontainers</subproject>
         <subproject>ddd4j-javalin-sample-order-outbox</subproject>
     </subprojects>
-
 </project>

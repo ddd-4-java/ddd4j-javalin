@@ -27,7 +27,7 @@ import java.util.Set;
  */
 public final class JavalinMqListenerScanner {
 
-    /** Creates a listener scanner. */
+    /** 创建监听器扫描器，扫描范围由每次调用显式提供。 */
     public JavalinMqListenerScanner() {
     }
 

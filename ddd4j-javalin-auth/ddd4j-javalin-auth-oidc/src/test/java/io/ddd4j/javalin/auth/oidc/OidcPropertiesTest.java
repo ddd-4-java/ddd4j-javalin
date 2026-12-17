@@ -31,5 +31,21 @@ class OidcPropertiesTest {
 
         assertEquals(Set.of("RS256"), properties.getAllowedAlgorithms());
         assertEquals(Duration.ofSeconds(30), properties.getClockSkew());
+        assertEquals(2_000, properties.getJwksConnectTimeoutMs());
+        assertEquals(3_000, properties.getJwksReadTimeoutMs());
+    }
+
+    @Test
+    void shouldRequireFinitePositiveJwksTimeouts() {
+        OidcProperties.Builder builder = OidcProperties.builder()
+                .issuer("https://id.example.com")
+                .jwksUri(URI.create("https://id.example.com/certs"))
+                .audiences(Set.of("ddd4j-api"));
+        assertThrows(IllegalArgumentException.class, () -> builder.jwksConnectTimeoutMs(0).build());
+        assertThrows(IllegalArgumentException.class,
+                () -> builder.jwksConnectTimeoutMs(100).jwksReadTimeoutMs(-1).build());
+        OidcProperties configured = builder.jwksReadTimeoutMs(200).build();
+        assertEquals(100, configured.getJwksConnectTimeoutMs());
+        assertEquals(200, configured.getJwksReadTimeoutMs());
     }
 }

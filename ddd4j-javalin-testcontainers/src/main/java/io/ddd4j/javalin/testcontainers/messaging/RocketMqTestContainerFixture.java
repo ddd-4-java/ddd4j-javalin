@@ -48,7 +48,8 @@ public class RocketMqTestContainerFixture extends AbstractTestContainerFixture<G
                 .withExposedPorts(NAMESRV_PORT)
                 // broker 默认大堆会 OOMKilled：收紧 namesrv+broker 的 JVM 堆
                 .withEnv("JAVA_OPT_EXT", "-Xmx512m -Xms512m -Xmn128m")
-                .withCopyFileToContainer(MountableFile.forClasspathResource("rocketmq/broker.conf"),
+                // JAR 解压可能继承宿主的 0600 权限。无密钥的测试配置须允许容器内的 Broker 用户读取。
+                .withCopyFileToContainer(MountableFile.forClasspathResource("rocketmq/broker.conf", 0444),
                         BROKER_CONF)
                 // 5.3.x 镜像 entrypoint 只启动单进程：覆盖为 namesrv + broker 单容器双进程模式
                 .withCommand("sh", "-c",

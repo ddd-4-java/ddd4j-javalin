@@ -21,6 +21,12 @@
             <artifactId>ddd4j-core</artifactId>
             <version>${ddd4j.version}</version>
         </dependency>
+        <!-- 使用运行时的可撤销 SPI 注册，独立 Guice 模块保留静态回退。 -->
+        <dependency>
+            <groupId>io.ddd4j</groupId>
+            <artifactId>ddd4j-runtime-guice</artifactId>
+            <version>${ddd4j.version}</version>
+        </dependency>
         <!-- Guice（DI 容器） -->
         <dependency>
             <groupId>com.google.inject</groupId>

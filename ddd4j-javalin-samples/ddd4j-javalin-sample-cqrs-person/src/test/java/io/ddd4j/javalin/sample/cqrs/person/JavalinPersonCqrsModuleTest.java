@@ -5,7 +5,7 @@ import com.google.inject.Injector;
 import com.google.inject.Key;
 import com.google.inject.TypeLiteral;
 import io.ddd4j.core.cqrs.readmodel.ProjectionRunner;
-import io.ddd4j.guice.Ddd4jGuiceModule;
+import io.ddd4j.guice.module.GuiceDddModule;
 import io.ddd4j.sample.cqrs.person.application.PersonCommandService;
 import io.ddd4j.sample.cqrs.person.domain.CreatePersonCommand;
 import io.ddd4j.sample.cqrs.person.domain.DeletePersonCommand;
@@ -21,7 +21,7 @@ class JavalinPersonCqrsModuleTest {
     @Test
     void shouldWirePersonCqrsFlowWithGuice() {
         Injector injector = Guice.createInjector(
-                new Ddd4jGuiceModule(),
+                new GuiceDddModule(),
                 new JavalinPersonCqrsModule()
         );
         PersonCommandService commandService = injector.getInstance(PersonCommandService.class);

@@ -10,7 +10,7 @@ import lombok.Setter;
 @Setter
 public class Ddd4jJavalinMqProperties {
 
-    /** Creates the default MQ lifecycle policy. */
+    /** 使用默认的消息开关和扫描配置创建实例。 */
     public Ddd4jJavalinMqProperties() {
     }
 

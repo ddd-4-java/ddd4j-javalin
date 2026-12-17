@@ -9,15 +9,8 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * Minimal sample repository that mirrors the contract used by
- * {@code io.ddd4j.data.mybatis.repository.BaseRepositoryImpl} without inheriting from
- * it (which would force a hard dependency on ddd4j-data-mybatisplus's internal API).
- *
- * <p>The real sample for end-to-end CRUD lives in
- * {@code ddd4j-javalin-data-mybatisplus/src/test/java/.../Ddd4jMybatisJavalinMySqlIT.java}.
- * This class exists so that {@link MybatisTestcontainersApplication} can wire a
- * concrete {@link SampleUserMapper} + SqlSession without requiring the
- * BaseRepositoryImpl chain.
+ * 保留早期示例的手工 Mapper 调用入口。新业务见 {@link UserAccountRepository}，
+ * 由宿主统一注入 Mapper，直接复用框架聚合仓储。
  */
 public class SampleUserRepository {
 

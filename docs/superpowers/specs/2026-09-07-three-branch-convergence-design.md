@@ -201,3 +201,80 @@ flowchart LR
 | 容器并行导致 ARM64/OOM 不稳定                 | 按 broker 分批串行执行；保留已有内存和 readiness 策略。                              |
 | 3.0.x 尚未成功 deploy                         | 7.2.x 本地结构验证可继续，远程消费/CI 完成状态保持阻塞，直到上游 deploy 有成功证据。 |
 | 私服凭据泄漏                                  | workflow 不打印 settings；另行轮换本地 remote URL 中暴露过的 Codeup 凭据。           |
+
+## Sa-Token P1 装配验收（Javalin）
+
+当前 JDK 21 维护线复用 Ddd4j 3.0.x 的 Sa-Token 1.46.0 安全配置。应用可选启用
+会话配置，提供 Redis DAO 与 `SubjectDataProvider`，并可显式提供原生 `StpInterface`。
+真实 HTTP 请求中的原生角色和权限检查使用桥接后的授权数据。凭证缺失、无效、
+注销和失效会话上的续期返回 HTTP 401，角色或权限不足返回 HTTP 403。
+错误响应使用 Ddd4j `R` 格式，401 响应不包含原始令牌。
+
+用真实 Redis 验证 JWT Simple 登录、账号体系隔离、Token 映射、Account-Session、
+Token-Session 和 Last-Active。显式续期返回同一 Token 并延长四个键的 TTL，
+注销清理对应键，旧 Token 随后无法鉴权和续期。
+
+通过 `Ddd4jJavalinApplication.run` 的 Guice 扩展模块参数传入
+`Ddd4jSaTokenJavalinModule`。自行创建 Javalin 的应用在配置回调中调用
+`Ddd4jSaTokenJavalinModule.install(config, injector)`。绑定
+`SaTokenSecurityProperties` 即启用 Ddd4j 会话配置，其他原生选项可用
+`SaTokenConfig` 绑定。Jetty 的请求分派在处理前设置上下文，并在处理后清理。
+路由内的鉴权调用使用 `StpUtil.checkLogin`、`checkRole` 或 `checkPermission`。
+Javalin 应用自行创建的异步任务不继承 Servlet 线程上的 Sa-Token 上下文。
+
+## Sa-Token P2 数据权限与审计
+
+- 显式启用后，登录使用服务端授权的 `AuthPrincipal`。租户来自 `profile["tenant_id"]`，
+  应用与用户来自 `appId` 和 `userId`。同一账号的多次登录使用独立令牌，各自绑定 Token-Session。
+- 当前请求只有在令牌有效且具备完整身份时，才能建立可信的数据上下文。通过数据权限 SPI 校验
+  `tenant`、`application` 和 `user`；未知数据类型默认拒绝。
+- 对照会话身份校验客户端声明的 `X-Tenant-Id`、`X-App-Id` 和 `X-User-Id`。目标冲突返回
+  HTTP 403，缺失、无效或撤销的凭证访问受保护端点返回 401。
+- 审计采集真实会话的三个标识、HTTP 方法、可用的注册路由或处理方法、最终响应状态。
+  使用真实 HTTP 和 Redis 回归同一账号跨租户与应用的隔离、越权拒绝和审计脱敏。
+
+通过 `Ddd4jSaTokenJavalinModule(true)` 启用，并安装 `Ddd4jDataScopeJavalinModule`。
+无参认证模块保留原有登录路径。可以向数据权限模块显式传入业务策略替换默认规则。
+数据查询使用 `SaTokenDataIdentity.current()` 获取可信标识。通过 Guice 绑定
+`Consumer<SaTokenDataAccessAudit>` 可以接收同步 Servlet 请求的审计投影。
+
+## 7.2.x 商品交易示例
+
+- 使用本线 JDK 21、Javalin 7、Guice 和 DDD4J 3.0.x 的共享商品交易工件。普通、CQRS、
+  Sa-Token 和 Shiro 入口共享商品、订单、支付、取消、履约及查询契约。宿主复用上游聚合、交易映射和投影，新增维护查询和限量报价按下节验收。
+- HTTP 路由接入本仓运行时。普通和 CQRS 入口演示显式租户，认证入口从服务端授权的会话取租户，
+  拒绝冲突声明、无权限写入及退出后的旧会话。仅允许在本机演示，缺少数据库配置时不启动。
+- 用隔离的 MySQL 实例验证真实 HTTP、租户隔离、失败回滚和支付幂等，核对事件与查询结果。
+  保留原内存与 PostgreSQL Outbox 契约和测试。文档列明实际进入反应堆的模块、首次运行命令、
+  上游工件版本和未覆盖的适配器。各维护线独立适配，本次不发布工件或部署服务。
+- MyBatis-Plus 独立示例沿用现有用户表与 JSON 契约。通过本机 HTTP 验证新增、按主键读取、
+  按用户名筛选、修改及删除，使用框架的聚合仓储和声明式查询。数据源的关闭由调用方负责。
+
+## 三条版本线的商品维护、库存与持久化
+
+- 宿主 6.7.x、7.1.x、7.2.x 分别使用 DDD4J 1.0.x、2.0.x、3.0.x。保留各自的 Maven 模型、JDK、Servlet 和 Javalin 路由接线。交易仍使用本线共享商品、订单、明细、状态机及事件。
+- 商品及订单分页按租户、名称或订单状态过滤，按稳定键排序，单页上限 100。批量查询、改名、上下架、增删规格、批量改价及逻辑删除不得跨租户。整批改价要么全部生效，要么全部回滚，历史订单保留原价快照。
+- 库存沿用上游三态。限量上限与有效订单占用分开计算，禁止负库存及超卖，取消释放对应数量。并发、重复下单、失败回滚和租户隔离均须有真实存储断言。
+- JPA 使用本地事务，Panache 通过真实 Quarkus 增强与 JTA，R2DBC 使用响应式连接和事务。各自执行同一商品管理契约，R2DBC 保留错误和取消信号。显式选择后端，缺失时拒绝启动。
+- 各线执行相同 HTTP 正向与反向测试、构建和可运行的质量检查。独立记录生产配置、外部 CI、发布和生产验收状态，不以本地测试替代。
+
+## 2026-12-16 独立交易示例（取代上述按业务操作分流存储的约定）
+
+- 取 DDD4J 2.0.x 当前工作区的 client、domain、app、adapter-http、bootstrap、testkit、infrastructure-common 与五套持久化源码。在本仓使用独立坐标和包名。删除旧 catalog 的通用 SQL 层，保留原 HTTP、库存、租户和授权契约。
+- 普通、CQRS、Sa-Token 和 Shiro 以 MyBatis-Plus 装配，另提供 MyBatis、MyBatis-Plus、JPA、Panache、R2DBC 五个独立入口。每个入口只有一种交易仓储，能从建档贯通分页、整批改价、下单、支付、取消和履约。Panache 必须在增强进程验证，R2DBC 订阅内绑定连接，取消回滚。
+- 聚合负责改价和库存规则。同一事务锁定报价、计算有效占用并检查整单总量。取消释放，失败不留主从记录或事件。同步实现必须只有一个 SPI。运行包与 HTTP 结果均须验证，三条维护线分别执行并记录结果。
+
+### 2026-12-16 三条维护线的 CI 与质量验收
+
+- 三条线的 push、PR 和手动 CI 均先用本线 JDK 和 Maven Wrapper 执行全量单测并打包。保留 30 分钟时限。每个消息作业独立使用 Ubuntu 和 Docker，依赖单测作业成功，45 分钟超时，禁用矩阵快速失败。独立定时工作流保持手动、路径和定时触发。
+- Kafka、RabbitMQ、ActiveMQ、Pulsar、NATS、SQS、Redis Stream、MQTT、RocketMQ 各一项。每项要求 Failsafe 报告中 Guice 装配与发布消费往返均成功。RabbitMQ 另验持久化失败后拒绝确认与重投，Redis Stream 另验待处理消息恢复。报告缺失、错配、失败、报错或跳过均阻断。继承的测试按最终执行类核对。
+- 本地全量验收从 clean 开始，启用 javalin-integration-tests 和 Sa-Token Redis 会话，覆盖生产模式启动、五种持久化及九个独立入口。保留 ONS、TDMQ、Mica MQTT 的既有环境限制。
+- 单独执行 quality 的 clean verify 和 SpotBugs 检查。核查 JaCoCo 执行数据、有效 XML 覆盖率、依赖检查的 HTML 与非空 JSON、SpotBugs XML 和分析错误。保持原有报告阈值，报告分析发现和验证限制。每周依赖更新的 CVSS 策略独立保留。
+
+## 2026-12-17 依赖与质量验收
+
+- 三条线的 `quality` 使用 OWASP Dependency-Check 13.0.0。保留扫描异常阻断、CVSS 报告策略、独立的每周阈值和 JaCoCo 检查。
+- SpotBugs 以 Max / Low 生成完整报告。高优先级告警阻断构建。Panache 从网卡派生节点号失败时复用安全随机源，节点位数、序列和时间戳规则保持一致。
+- 三条线的 JDBC 运行时使用 MySQL Connector/J 26.10.0。6.7.x 保留 Javalin 6.7.0，对齐 Jetty 11.0.26 和 Apache Shiro 3.0.2。Jetty 11 的公开修订版仍有已知风险，交付时保留并列明扫描发现。
+- 分别验证完整集成测试、生产模式启动、消息矩阵和质量报告。检查实际解析及打包的依赖，禁止通过排除扫描项消除告警。
+- RocketMQ 测试夹具从 JAR 解压无密钥的 broker.conf 后，以 0444 复制到容器。即使宿主使用 umask 077，非文件属主的 Broker 也能读取配置并完成消息往返。

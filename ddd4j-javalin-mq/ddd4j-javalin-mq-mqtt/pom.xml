@@ -12,8 +12,6 @@
     <artifactId>ddd4j-javalin-mq-mqtt</artifactId>
     <description>
         ddd4j-javalin MQ - mqtt：Guice 桥接 ddd4j-mq-mqtt 的 BrokerAdapter 装配。
-        业务方提供 spring-messaging 的 MessageChannel（DirectChannel）+ spring-integration-mqtt 的 MqttPahoClientFactory，
-        Module 装配 ddd4j 组件。
     </description>
     <dependencies>
         <dependency>

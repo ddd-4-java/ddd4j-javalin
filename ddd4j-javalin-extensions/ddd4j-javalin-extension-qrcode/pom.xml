@@ -18,6 +18,12 @@
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-extension-qrcode</artifactId>
             <version>${ddd4j.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework</groupId>
+                    <artifactId>spring-context</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.google.inject</groupId>

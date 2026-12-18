@@ -225,13 +225,16 @@
                                     <bannedDependencies>
                                         <searchTransitive>true</searchTransitive>
                                         <excludes>
+                                            <!-- 所有作用域，包括测试与传递依赖。 -->
+                                            <exclude>org.springframework*</exclude>
+                                            <exclude>*:*spring*</exclude>
                                             <exclude>com.github.docker-java:docker-java-transport-zerodep</exclude>
                                             <exclude>org.bouncycastle:*-jdk15on</exclude>
                                             <exclude>org.bouncycastle:bcprov-lts8on</exclude>
                                             <!-- Pulsar 的 pkg 包内嵌另一套 BC，普通依赖树无法展开。 -->
                                             <exclude>org.apache.pulsar:bouncy-castle-bc</exclude>
                                         </excludes>
-                                        <message>禁止内嵌 Docker HTTP 依赖或重复的 Bouncy Castle 提供者，请检查传递依赖。</message>
+                                        <message>禁止引入 Spring、内嵌 Docker HTTP 依赖或重复的 Bouncy Castle 提供者，请检查传递依赖。</message>
                                     </bannedDependencies>
                                 </rules>
                             </configuration>
@@ -441,6 +444,32 @@
     </build>
 
     <profiles>
+        <!-- aggregate 逐个读取子模块有效 POM 的 skip，单独传 CLI 参数只会扫描根模块。 -->
+        <profile>
+            <id>weekly-dependency-scan</id>
+            <activation>
+                <property>
+                    <name>dependency-check.skip</name>
+                    <value>false</value>
+                </property>
+            </activation>
+            <properties>
+                <outputDirectory>${project.build.directory}/dependency-check</outputDirectory>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>${dependency-check.version}</version>
+                        <configuration>
+                            <skip>false</skip>
+                            <outputDirectory>${outputDirectory}</outputDirectory>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <id>javalin-integration-tests</id>
             <build>

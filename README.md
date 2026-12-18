@@ -35,13 +35,13 @@ Spring Boot 同等的"开箱即用"体验。
 | **JPA/Hibernate**                           | `ddd4j-boot-data-jpa`                 | `Ddd4jJpaJavalinModule` (PostgreSQL IT 占位)        | ✅      |
 | **License**                                 | `DefaultLicenseAutoConfiguration`     | `Ddd4jLicenseJavalinModule`                         | ✅      |
 | **Sa-Token**                                | `SaTokenEnhanceAutoConfiguration`     | `Ddd4jSaTokenJavalinModule` (Keycloak IT)           | ✅      |
-| **Spring Security**                         | `SecurityEnhanceAutoConfiguration`    | `Ddd4jSecurityJavalinModule` (Keycloak IT)          | ✅      |
+| **原生 JWT** | 本地验签或业务解析器 | Ddd4jJwtJavalinModule | ✅ |
 | **Apache Shiro**                            | `ShiroEnhanceAutoConfiguration`       | `Ddd4jShiroJavalinModule` (Keycloak IT)             | ✅      |
 | **MQ 14 broker**                            | `ddd4j-boot-mq-*`                     | `ddd4j-javalin-mq-*` (Testcontainers IT)            | ✅      |
 | **二维码**                                  | `Ddd4jQrCodeBootAutoConfiguration`    | `Ddd4jQrCodeJavalinModule`                          | ✅      |
 | **QLExpress 规则**                          | `Ddd4jQLExpressBootAutoConfiguration` | `Ddd4jQLExpressJavalinModule`                       | ✅      |
 | **文件上传校验（Validator）**               | javalin 独有                          | `ddd4j-javalin-extension-validation`                | ✅      |
-| **akka / excel / jackson / monitor / pf4j** | 各 `Ddd4j*BootAutoConfiguration`      | 占位 pom                                            | ⚠️ 待补 |
+| **akka / excel / jackson / monitor** | 各 `Ddd4j*BootAutoConfiguration`      | 占位 pom                                            | ⚠️ 待补 |
 
 ## Testcontainers 集成测试镜像
 
@@ -80,7 +80,7 @@ ddd4j-javalin/
 ├── ddd4j-javalin-auth/                  # 鉴权层
 │   ├── ddd4j-javalin-auth-license       # ★从空壳补完
 │   ├── ddd4j-javalin-auth-satoken
-│   ├── ddd4j-javalin-auth-security
+│   ├── ddd4j-javalin-auth-jwt
 │   └── ddd4j-javalin-auth-shiro
 ├── ddd4j-javalin-mq/                    # 14 个 MQ broker
 │   ├── ddd4j-javalin-mq-core
@@ -89,7 +89,7 @@ ddd4j-javalin/
 │   ├── ddd4j-javalin-extension-qrcode
 │   ├── ddd4j-javalin-extension-qlexpress # ★从空壳补完
 │   ├── ddd4j-javalin-extension-validation  # ★文件上传校验
-│   └── ddd4j-javalin-extension-{akka,excel,jackson,monitor,pf4j}   # 仍为空
+│   └── ddd4j-javalin-extension-{akka,excel,jackson,monitor}   # 仍为空
 ├── ddd4j-javalin-parent                 # Sample parent
 └── ddd4j-javalin-samples/               # 示例
     ├── ddd4j-javalin-sample-{client,domain,app,adapter-http,bootstrap,testkit}
@@ -98,7 +98,7 @@ ddd4j-javalin/
     ├── ddd4j-javalin-sample-{jpa,mybatis,mybatisplus,panache,r2dbc}
     ├── ddd4j-javalin-sample-order-outbox            # 内存与 PostgreSQL 两套装配
     ├── ddd4j-javalin-sample-mybatis-testcontainers  # MyBatis-Plus 真实数据库回归
-    └── ddd4j-javalin-sample-auth-{satoken,security,shiro}
+    └── ddd4j-javalin-sample-auth-{satoken,jwt,shiro}
 ```
 
 从[商品交易示例](ddd4j-javalin-samples/README.md)开始。指南包含四种业务模式、JPA、MyBatis、MyBatis-Plus、Panache、R2DBC、分页、批量改价、库存、
@@ -263,3 +263,10 @@ Apache 2.0
 - 6.7.x vs 7.x 差异（75 vs 60/67）：6.7.x 包含更多模块（panache、testcontainers 额外测试等）
 - 7.1.x vs 7.2.x 差异（67 vs 60）：5 个 core 2.0.x 专有模块（datascope/external/jpa/logs/qlexpress）在 3.0.x 已正确删除
 - 共享模块测试数逐模块一致
+
+
+## 不依赖 Spring 的认证和插件迁移
+
+- 选择 Sa-Token、Shiro 或 [原生 JWT](ddd4j-javalin-samples/ddd4j-javalin-sample-auth-jwt/README.md)。每个应用只注册一个主体提供方。独立 OIDC 兼容入口继续支持远程 JWKS。
+- 原 auth-security 和 sample-auth-security 已分别替换为 auth-jwt 和 sample-auth-jwt。原 Spring SecurityContext 桥接需迁移到 Bearer 请求校验和 SubjectKit。JWT 为无状态令牌，客户端丢弃令牌不会撤销仍在有效期内的副本。
+- ddd4j-javalin-extension-pf4j 保持 POM 坐标，直接引入 org.pf4j 的插件管理、扩展点及加载 API。上游依赖 Spring 的 CglibProxy 和基于 RequestEntity、ResponseEntity 的接口不再传递提供。迁移时使用 PF4J ExtensionPoint 和 Javalin Context。

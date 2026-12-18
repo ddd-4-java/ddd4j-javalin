@@ -35,13 +35,13 @@ flowchart TB
 |------------|---------------------------------------------------------------------------------------------|-----------------------------------------------------|
 | Core       | 安装完整 `Ddd4jGuiceModule`，管理 Injector 与关闭生命周期                                   | CommandBus、事件、投影和全局 SPI                    |
 | Web        | 请求上下文、鉴权策略、异常翻译、幂等、CORS、上传限制与超时                                  | `WebRequestLifecycle`、`Ddd4jJavalinWeb`            |
-| Auth       | 将 SubjectProvider 装入 Guice；OIDC 提供通用 JWT/JWKS 资源服务器能力                        | Sa-Token、Security、Shiro 原生 Provider             |
+| Auth       | 将 SubjectProvider 装入 Guice；OIDC 提供通用 JWT/JWKS 资源服务器能力                        | Sa-Token、JWT、Shiro 原生 Provider             |
 | Data       | Repository 注册、JPA EntityManagerFactory 与事务模板、DataScope/External/Data Logs 消费装配 | MyBatis/JPA/日志与数据端口                          |
 | MQ         | 每个 Broker 的 Client/Properties 单例绑定                                                   | 发布、消费、ACK/NACK、持久化与投递策略              |
 | Extensions | 对有效上游扩展提供直接复用或轻量装配                                                        | Excel、Monitor、PF4J、QLExpress、QRCode、Validation |
 
 OIDC 与原生认证模块具有不同边界：只有 `ddd4j-javalin-auth-oidc` 负责 Keycloak JWT 验签与 HTTP
-allow/deny；Sa-Token、Spring Security 和 Shiro 的 Keycloak 测试只证明容器兼容性，不宣称原生模块
+allow/deny；Sa-Token、JWT 和 Shiro 的 Keycloak 测试只证明容器兼容性，不宣称原生模块
 直接消费 OIDC token。
 
 ### OIDC 首次验签与故障处理

@@ -19,6 +19,12 @@
             <groupId>io.ddd4j</groupId>
             <artifactId>ddd4j-extension-excel</artifactId>
             <version>${ddd4j.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework</groupId>
+                    <artifactId>spring-context</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 

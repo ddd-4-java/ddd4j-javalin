@@ -80,7 +80,7 @@ flowchart TB
     S[Samples / Consumer Contract] --> J[ddd4j-javalin Guice Modules]
     J --> W[Web lifecycle<br/>context auth idempotency errors]
     J --> D[Data<br/>MyBatis JPA crypto logs]
-    J --> A[Auth<br/>Sa-Token Security Shiro License]
+    J --> A[Auth<br/>Sa-Token JWT Shiro License]
     J --> Q[MQ<br/>broker clients and delivery semantics]
     J --> X[Extensions<br/>QR validation rules]
     W & D & A & Q & X --> C[对应版本 ddd4j core]
@@ -248,7 +248,7 @@ Phase A 必须先完成，之后才能继续声明框架能力对齐：
 
 新增独立模块 `ddd4j-javalin-auth/ddd4j-javalin-auth-oidc`，由三条 Javalin 分支共享源码，
 但分别消费对应 ddd4j/Javalin/Maven/JDK 基线。它是外部 OIDC Resource Server 适配层，
-不修改 Sa-Token、Spring Security 或 Shiro 的原生 token/session 语义。
+不修改 Sa-Token 或 Shiro 的原生 token/session 语义。
 
 组件边界：
 
@@ -342,3 +342,11 @@ sequenceDiagram
 - 三条线的 JDBC 运行时使用 MySQL Connector/J 26.10.0。6.7.x 保留 Javalin 6.7.0，对齐 Jetty 11.0.26 和 Apache Shiro 3.0.2。Jetty 11 的公开修订版仍有已知风险，交付时保留并列明扫描发现。
 - 分别验证完整集成测试、生产模式启动、消息矩阵和质量报告。检查实际解析及打包的依赖，禁止通过排除扫描项消除告警。
 - RocketMQ 测试夹具从 JAR 解压无密钥的 broker.conf 后，以 0444 复制到容器。即使宿主使用 umask 077，非文件属主的 Broker 也能读取配置并完成消息往返。
+
+## 2026-12-18 Javalin 认证和运行依赖边界
+
+- 每周 OWASP 聚合扫描须包含子模块及测试和 provided 依赖，按指定目录输出 HTML、JSON，CVSS 7 阻断。不能将仅含根模块的扫描视为通过。
+- 三条线的编译、运行、测试及 provided 依赖均不得解析 Spring Framework、Spring Boot 或 Spring Security。插件接入使用原生 PF4J。
+- 用 auth-jwt 与 sample-auth-jwt 替代原 Security 模块。业务认证入口仅选 Sa-Token、Shiro 或自定义 JWT。保留独立 OIDC 兼容入口及其生产启动验收。
+- JWT 示例使用本地密钥验签，不信任请求提供的身份。验证签名、算法、签发者、受众、时效和主体，覆盖认证失败、授权拒绝、请求结束身份清理和 Keycloak 容器兼容测试。
+- 保留三条线的 Redis、消息矩阵、MySQL CRUD、示例、质量与周扫门禁。

@@ -12,7 +12,7 @@
     <artifactId>ddd4j-javalin-dependencies</artifactId>
     <packaging>pom</packaging>
     <description>
-        Javalin 依赖 BOM：import io.ddd4j:ddd4j-dependencies（第三方 + Spring Framework），
+        Javalin 依赖 BOM：import io.ddd4j:ddd4j-dependencies（上游版本约束），
         仅追加 Javalin 专属版本；Maven 插件版本继承 ddd4j-parent，仅补充 Javalin 构建所需插件。
     </description>
 
@@ -62,7 +62,7 @@
         <artemis-json-api.version>1.1.6</artemis-json-api.version>
         <commons-lang3-testcontainers.version>3.18.0</commons-lang3-testcontainers.version>
         <!-- ddd4j 1.0.x consumer BOM only manages the JDK 8 -4.9 parser variant. -->
-        <mybatis-plus.version>3.5.9</mybatis-plus.version>
+        <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
         <jaxb-runtime.version>4.0.6</jaxb-runtime.version>
         <hibernate-jakarta-test.version>5.6.15.Final</hibernate-jakarta-test.version>
     </properties>
@@ -269,7 +269,7 @@
                 <artifactId>hibernate-core-jakarta</artifactId>
                 <version>${hibernate-jakarta-test.version}</version>
             </dependency>
-            <!-- 与 ddd4j-dependencies import 对齐：第三方库 + Spring Framework 6.x -->
+            <!-- 与 ddd4j-dependencies import 对齐：仅管理版本，禁止引入 Spring -->
             <dependency>
                 <groupId>io.ddd4j</groupId>
                 <artifactId>ddd4j-dependencies</artifactId>
@@ -358,12 +358,33 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Javalin is built on JDK 17 and consumes the standard parser artifact. -->
+            <!-- 新版 BaseMapper 支持无 Spring 的类型解析，保留 4.9 SQL 解析器。 -->
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-jsqlparser</artifactId>
+                <artifactId>mybatis-plus-annotation</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-core</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-extension</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser-common</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser-4.9</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+
 
             <!-- Javalin 6.7.0 核心框架与 OpenAPI 插件（显式覆盖父 BOM javalin-bom:7.2.2 管理的版本） -->
             <dependency>

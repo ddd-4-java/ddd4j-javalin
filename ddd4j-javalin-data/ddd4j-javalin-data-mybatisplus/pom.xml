@@ -41,8 +41,7 @@
         <!-- MyBatis-Plus 分页插件（运行时注册 PaginationInnerInterceptor） -->
         <dependency>
             <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-jsqlparser</artifactId>
-            <scope>provided</scope>
+            <artifactId>mybatis-plus-jsqlparser-4.9</artifactId>
         </dependency>
         <!-- Javalin -->
         <dependency>

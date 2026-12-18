@@ -9,7 +9,6 @@
     <artifactId>ddd4j-javalin-mq-redis-stream</artifactId>
     <description>
         ddd4j-javalin MQ - redis-stream：Guice 桥接 ddd4j-mq-redis-stream 的 BrokerAdapter 装配。
-        业务方提供 spring-data-redis 的 StringRedisTemplate，Module 用轻量 ApplicationContext 适配 ConsumerRegistrar。
     </description>
     <dependencies>
         <dependency>

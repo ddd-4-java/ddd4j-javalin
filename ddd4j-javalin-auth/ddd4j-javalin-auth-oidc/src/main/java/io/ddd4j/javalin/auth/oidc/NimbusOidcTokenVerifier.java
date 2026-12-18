@@ -99,7 +99,13 @@ public final class NimbusOidcTokenVerifier implements OidcTokenVerifier {
         }
     }
 
-    private AuthPrincipal mapPrincipal(JWTClaimsSet claims) throws ParseException {
+    /**
+     * 将已通过签名与声明校验的令牌映射为统一主体。
+     * @param claims 已验证的声明
+     * @return 请求主体
+     * @throws ParseException 声明格式非法
+     */
+    public static AuthPrincipal mapPrincipal(JWTClaimsSet claims) throws ParseException {
         String subject = claims.getSubject();
         if (StrKit.isBlank(subject)) {
             throw new OidcAuthenticationException("Bearer token is invalid");
@@ -114,7 +120,7 @@ public final class NimbusOidcTokenVerifier implements OidcTokenVerifier {
         return principal;
     }
 
-    private Set<String> stringSet(Object value) {
+    private static Set<String> stringSet(Object value) {
         Set<String> result = new HashSet<>();
         if (value instanceof Collection<?>) {
             for (Object item : (Collection<?>) value) {
@@ -126,7 +132,7 @@ public final class NimbusOidcTokenVerifier implements OidcTokenVerifier {
         return result;
     }
 
-    private List<AuthPrincipal.RolePair> rolePairs(Object value) {
+    private static List<AuthPrincipal.RolePair> rolePairs(Object value) {
         List<AuthPrincipal.RolePair> roles = new ArrayList<>();
         for (String role : stringSet(value)) {
             roles.add(new AuthPrincipal.RolePair().setRoleId(role).setRoleCode(role).setRoleName(role));

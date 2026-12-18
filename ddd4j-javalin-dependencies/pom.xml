@@ -10,7 +10,7 @@
     <artifactId>ddd4j-javalin-dependencies</artifactId>
     <packaging>pom</packaging>
     <description>
-        Javalin 依赖 BOM：import io.ddd4j:ddd4j-dependencies（第三方 + Spring Framework），
+        Javalin 依赖 BOM：import io.ddd4j:ddd4j-dependencies（上游版本约束），
         仅追加 Javalin 专属版本；Maven 插件版本继承 ddd4j-parent，仅补充 Javalin 构建所需插件。
     </description>
 
@@ -22,7 +22,6 @@
         <javalin.keycloak-admin.version>26.0.13</javalin.keycloak-admin.version>
         <javalin.otel-api.version>1.67.0</javalin.otel-api.version>
         <javalin.artemis-client.version>2.57.0</javalin.artemis-client.version>
-        <javalin.spring-security.version>7.1.3</javalin.spring-security.version>
         <javalin.hutool.version>5.8.48</javalin.hutool.version>
         <!-- Javalin 专属：HTTP 框架版本 -->
         <javalin.version>7.2.3</javalin.version>
@@ -156,21 +155,6 @@
                 <version>${javalin.artemis-client.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.springframework.security</groupId>
-                <artifactId>spring-security-core</artifactId>
-                <version>${javalin.spring-security.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.springframework.security</groupId>
-                <artifactId>spring-security-web</artifactId>
-                <version>${javalin.spring-security.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.springframework.security</groupId>
-                <artifactId>spring-security-crypto</artifactId>
-                <version>${javalin.spring-security.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>io.opentelemetry</groupId>
                 <artifactId>opentelemetry-api</artifactId>
                 <version>${javalin.otel-api.version}</version>
@@ -223,7 +207,7 @@
                 <artifactId>jaxb-runtime</artifactId>
                 <version>${jaxb-runtime.version}</version>
             </dependency>
-            <!-- 与 ddd4j-dependencies import 对齐：第三方库 + Spring Framework 6.x -->
+            <!-- 与 ddd4j-dependencies import 对齐：仅管理版本，禁止引入 Spring -->
             <dependency>
                 <groupId>io.ddd4j</groupId>
                 <artifactId>ddd4j-dependencies</artifactId>

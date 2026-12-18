@@ -11,7 +11,7 @@
     <description>
         ddd4j-javalin-auth 共享内核：AbstractAuthJavalinModule 模板基类
         （SubjectProvider eager 绑定 + SubjectKit 写回 + 子模块装配钩子）。
-        license / satoken / security / shiro 四个整合模块共同继承，消除重复的 Guice Module 骨架。
+        license / satoken / jwt / shiro 四个整合模块共同继承，消除重复的 Guice Module 骨架。
     </description>
 
     <dependencies>

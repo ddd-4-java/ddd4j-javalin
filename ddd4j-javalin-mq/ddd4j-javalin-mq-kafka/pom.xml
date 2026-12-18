@@ -9,7 +9,6 @@
     <artifactId>ddd4j-javalin-mq-kafka</artifactId>
     <description>
         ddd4j-javalin MQ - kafka：Guice 桥接 ddd4j-mq-kafka 的 BrokerAdapter 装配。
-        业务方提供 spring-kafka 的 KafkaTemplate/ConsumerFactory（可纯 Java 创建），Module 装配 ddd4j 组件。
     </description>
     <dependencies>
         <dependency>

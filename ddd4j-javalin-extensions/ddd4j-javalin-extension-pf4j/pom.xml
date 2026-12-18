@@ -9,13 +9,13 @@
 
     <artifactId>ddd4j-javalin-extension-pf4j</artifactId>
     <packaging>pom</packaging>
-    <description>Ddd4j Javalin PF4J extension：复用 ddd4j-extension-pf4j 通用实现。</description>
+    <description>原生 PF4J 插件加载与扩展点 API</description>
 
     <dependencies>
         <dependency>
-            <groupId>io.ddd4j</groupId>
-            <artifactId>ddd4j-extension-pf4j</artifactId>
-            <version>${ddd4j.version}</version>
+            <groupId>org.pf4j</groupId>
+            <artifactId>pf4j</artifactId>
+            <version>3.15.1</version>
         </dependency>
     </dependencies>
 

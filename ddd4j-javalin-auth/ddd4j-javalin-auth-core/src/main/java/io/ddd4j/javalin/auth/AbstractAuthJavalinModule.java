@@ -12,7 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Objects;
 
 /**
- * ddd4j-javalin-auth 各认证整合模块（license / satoken / security / shiro）的
+ * ddd4j-javalin-auth 各认证整合模块（license / satoken / jwt / shiro）的
  * 共享 Guice Module 骨架（模板方法模式）。
  *
  * <p>统一 {@code configure()} 流程，抽取四个模块真正的重复逻辑：

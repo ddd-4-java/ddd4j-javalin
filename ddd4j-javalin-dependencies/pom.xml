@@ -12,7 +12,7 @@
     <artifactId>ddd4j-javalin-dependencies</artifactId>
     <packaging>pom</packaging>
     <description>
-        Javalin 依赖 BOM：import io.ddd4j:ddd4j-dependencies（第三方 + Spring Framework），
+        Javalin 依赖 BOM：import io.ddd4j:ddd4j-dependencies（上游版本约束），
         仅追加 Javalin 专属版本；Maven 插件版本继承 ddd4j-parent，仅补充 Javalin 构建所需插件。
     </description>
 
@@ -180,7 +180,7 @@
                 <artifactId>jaxb-runtime</artifactId>
                 <version>${jaxb-runtime.version}</version>
             </dependency>
-            <!-- 与 ddd4j-dependencies import 对齐：第三方库 + Spring Framework 6.x -->
+            <!-- 与 ddd4j-dependencies import 对齐：仅管理版本，禁止引入 Spring -->
             <dependency>
                 <groupId>io.ddd4j</groupId>
                 <artifactId>ddd4j-dependencies</artifactId>

@@ -12,7 +12,7 @@ import io.ddd4j.javalin.testcontainers.AbstractTestContainerFixture;
  * ({@code test-user / test-pass}).
  *
  * <p>{@link #resolveConnectionString(KeycloakContainer)} returns the realm URL
- * ({@code http://host:port/realms/ddd4j-test}) consumed by sa-token / Spring Security /
+ * ({@code http://host:port/realms/ddd4j-test}) consumed by Sa-Token / JWT /
  * Shiro realm resolvers.
  */
 public class KeycloakTestContainerFixture extends AbstractTestContainerFixture<KeycloakContainer> {

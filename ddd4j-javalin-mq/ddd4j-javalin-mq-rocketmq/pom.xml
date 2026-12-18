@@ -42,6 +42,13 @@
             <groupId>org.apache.rocketmq</groupId>
             <artifactId>rocketmq-client</artifactId>
             <scope>test</scope>
+            <!-- 原客户端日志包内嵌旧版 Logback 接收器。保留 RocketMQ 日志 API。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>io.github.aliyunmq</groupId>
+                    <artifactId>rocketmq-logback-classic</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- testcontainers-bom 将 rocketmq-remoting 管理为 5.2.0，与 client 5.5.0 的
              setScanAvailableNameSrv 不兼容；显式对齐 client 版本。 -->
@@ -50,6 +57,13 @@
             <artifactId>rocketmq-remoting</artifactId>
             <version>${rocketmq-client.version}</version>
             <scope>test</scope>
+            <!-- 原客户端日志包内嵌旧版 Logback 接收器。保留 RocketMQ 日志 API。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>io.github.aliyunmq</groupId>
+                    <artifactId>rocketmq-logback-classic</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.ddd4j.javalin</groupId>

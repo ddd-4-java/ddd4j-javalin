@@ -11,14 +11,6 @@
         <cve>CVE-2023-42809</cve>
     </suppress>
     <suppress until="2027-06-30Z">
-        <notes>插件适配器不包含 PF4J 的加载器和 Unzip 实现，实际第三方组件独立扫描。</notes>
-        <packageUrl regex="true">^pkg:maven/io\.ddd4j/ddd4j-extension-pf4j@2\.0\.x\.20260630-SNAPSHOT(\?.*)?$</packageUrl>
-        <cve>CVE-2023-40826</cve>
-        <cve>CVE-2023-40827</cve>
-        <cve>CVE-2023-40828</cve>
-        <cve>CVE-2025-70952</cve>
-    </suppress>
-    <suppress until="2027-06-30Z">
         <notes>数据适配器不包含 MyBatis 引擎，实际第三方组件独立扫描。</notes>
         <packageUrl regex="true">^pkg:maven/io\.ddd4j/ddd4j-data-mybatis@2\.0\.x\.20260630-SNAPSHOT(\?.*)?$</packageUrl>
         <cve>CVE-2020-26945</cve>
@@ -66,5 +58,37 @@
         <notes>协议、工具与客户端类不包含 RocketMQ 服务端访问控制实现。</notes>
         <packageUrl regex="true">^pkg:maven/org\.apache\.rocketmq/rocketmq-(proto|utility|thin-client)@5\.0\.0-alpha13(\?.*)?$</packageUrl>
         <cve>CVE-2024-23321</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>CVE-2025-10543 仅影响 paho.mqtt.golang，Java 客户端不包含 Go 编码器。</notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.paho/org\.eclipse\.paho\.client\.mqttv3@1\.2\.5(\?.*)?$</packageUrl>
+        <cve>CVE-2025-10543</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RocksDB 存储绑定不含 RocketMQ 服务端配置处理器。Broker 和 NameServer 不在此规则内。</notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.rocketmq/rocketmq-rocksdb@1\.0\.6(\?.*)?$</packageUrl>
+        <cve>CVE-2023-33246</cve>
+        <cve>CVE-2023-37582</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>RocketMQ 的日志 API 不包含 Broker、Controller 或 NameServer 服务端配置处理器。</notes>
+        <packageUrl regex="true">^pkg:maven/io\.github\.aliyunmq/rocketmq-slf4j-api@1\.0\.1(\?.*)?$</packageUrl>
+        <cve>CVE-2023-33246</cve>
+        <cve>CVE-2023-37582</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>Sa-Token 的存储适配器不是 Redisson 客户端。实际 org.redisson:redisson 3.52.0 独立扫描。</notes>
+        <packageUrl regex="true">^pkg:maven/cn\.dev33/sa-token-redisson@1\.46\.0(\?.*)?$</packageUrl>
+        <cve>CVE-2023-42809</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>GHSA-8988-4f7v-96qf 影响 JS 的 @opentelemetry/core，Java 构件不含该实现。</notes>
+        <packageUrl regex="true">^pkg:maven/io\.opentelemetry/opentelemetry-(exporter-common|exporter-logging|exporter-logging-otlp|exporter-otlp|exporter-otlp-common|exporter-sender-okhttp|sdk|sdk-common|sdk-logs|sdk-metrics|sdk-trace)@1\.67\.0(\?.*)?$</packageUrl>
+        <cve>CVE-2026-54285</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>GHSA-8988-4f7v-96qf 影响 JS 的 @opentelemetry/core，Java 构件不含该实现。</notes>
+        <packageUrl regex="true">^pkg:maven/io\.opentelemetry/opentelemetry-exporter-prometheus@1\.67\.0-alpha(\?.*)?$</packageUrl>
+        <cve>CVE-2026-54285</cve>
     </suppress>
 </suppressions>

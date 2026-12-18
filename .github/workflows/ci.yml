@@ -114,6 +114,8 @@ jobs:
           python3 scripts/check_no_records.py
           python3 scripts/verify-catalog-samples.py
 
+      - name: Verify DDD4J project guidance and test sources
+        run: python3 scripts/verify-project-standards.py
       - name: Run unit tests and verify packaging
         # Maven 4 使用串行构建。单次 HTTP 读取限时 60 秒，给依赖重试留出时间。
         run: >-
@@ -123,6 +125,8 @@ jobs:
       - name: Require Sa-Token JWT login with Redis and aligned Bouncy Castle
         run: python3 scripts/verify_satoken_redis.py
 
+      - name: Require executed DDD4J host scenarios
+        run: python3 scripts/verify-project-standards.py --reports
   infrastructure-integration:
     name: Testcontainers infrastructure integration
     runs-on: ubuntu-latest

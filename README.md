@@ -1,21 +1,21 @@
-# ddd4j-javalin
+# DDD4J Javalin
 
-> 基于 [Javalin 6/7](https://javalin.io/) + [Google Guice](https://github.com/google/guice)
-> 的 [ddd4j](https://github.com/ddd4j/ddd4j) 框架适配层。
->
-> 对齐目标:与 [`ddd4j-boot`](../ddd4j-boot) 能力矩阵一致,与 [`ddd4j`](../ddd4j) 全面适配。
+[DDD4J](https://github.com/ddd-4-java/ddd4j) 的 [Javalin](https://javalin.io/) 适配器。应用定义 HTTP 路由和业务事务，[Google Guice](https://github.com/google/guice) 负责装配仓储、命令总线和领域事件发布器。
+
+<p align="center">
+  <img src="assets/ddd4j-javalin-layers.svg" width="100%" alt="Javalin 应用定义路由和事务，DDD4J Javalin 通过 Guice 装配适配器，DDD4J 提供领域接口。">
+</p>
+
+**当前分支** · `feature/6.7.x` · Javalin 6.7.0 · JDK 17 · DDD4J 1.0.x · [商品交易示例](ddd4j-javalin-samples/README.md)
 
 ## 项目定位
 
-ddd4j 是面向 DDD + CQRS + Event Sourcing 的服务端基础库,提供 6 大 Runtime 适配 (Spring / Quarkus / Micronaut / Helidon /
-Dropwizard / Guice)。
-ddd4j-javalin 是其中"Guice Runtime + Javalin 7 Web"的实现轨,目标是为不使用 Spring 生态、又追求轻量的 Java 服务端项目提供与
-Spring Boot 同等的"开箱即用"体验。
+本项目使用 DDD4J 的 Guice 运行时接入 Javalin。领域模型负责业务规则，应用通过适配器接入数据库和消息系统。使用 Spring Boot 的项目请参阅 [DDD4J Boot](https://github.com/ddd-4-java/ddd4j-boot)。
 
 ## 核心设计原则
 
 1. **不引入 Spring** —— DI 容器统一为 Google Guice。
-2. **不引入注解路由** —— Javalin 7 不支持注解路由,所有路由通过 `app.routes.post(...)` 编程式注册。
+2. **不引入注解路由** —— 使用 Javalin 的路由 API 在应用启动时注册处理器。
 3. **静态门面优先** —— `SubjectKit.login() / getSubject() / hasPermission()` 代替框架 API。
 4. **ddd4j 核心 100% 复用** —— javalin 适配层只是 Guice Module 包装,不重新造底层。
 5. **测试双轨** —— 单元测试用 H2 / Mockito / In-Memory;集成测试用 Testcontainers。

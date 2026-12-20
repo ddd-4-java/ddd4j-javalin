@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1060 354" width="1060" height="354" role="img" aria-labelledby="title desc">
   <title id="title">DDD4J Javalin</title>
-  <desc id="desc">Javalin 应用定义路由和事务，DDD4J Javalin 通过 Guice 装配适配器，DDD4J 提供领域接口。</desc>
+  <desc id="desc">A Javalin application defines HTTP routes and transactions. DDD4J Javalin wires domain contracts through Guice.</desc>
   <defs>
     <linearGradient id="sky" x2="1" y2=".4">
       <stop stop-color="#dceeff"/><stop offset=".55" stop-color="#f3f9ff"/><stop offset="1" stop-color="#fbfcff"/>
@@ -57,14 +57,14 @@
   </g>
   <g font-family="Arial, Helvetica, sans-serif">
     <g fill="#122e54" font-size="33" font-weight="bold">
-      <text x="478" y="66">Javalin 应用</text>
+      <text x="478" y="66">Javalin Application</text>
       <text x="478" y="171" fill="#164fc1">DDD4J Javalin</text>
       <text x="478" y="276">DDD4J</text>
     </g>
     <g fill="#3d5772" font-size="23">
-      <text x="479" y="100">HTTP 路由 · 应用服务 · 事务边界</text>
-      <text x="479" y="205">Guice 装配 · 适配器 · 运行时生命周期</text>
-      <text x="479" y="310">聚合根 · 仓储接口 · 命令 · 领域事件</text>
+      <text x="479" y="100">HTTP routes · Application services · Transactions</text>
+      <text x="479" y="205">Guice modules · Adapters · Runtime lifecycle</text>
+      <text x="479" y="310">Aggregates · Repositories · Commands · Events</text>
     </g>
   </g>
 </svg>

@@ -25,7 +25,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: weekly-dependencies-${{ github.ref }}
+  # 推送只验证控制脚本，不占用定时升级和手工扫描的互斥组。
+  group: weekly-dependencies-${{ github.ref }}${{ github.event_name == 'push' && '-validation' || '' }}
   cancel-in-progress: false
 
 jobs:

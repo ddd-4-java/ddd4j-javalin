@@ -7,6 +7,7 @@ package io.ddd4j.javalin.api.dto;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+/** 接口数据传输对象基类。 */
 @Data
 public abstract class BaseDTO {
 

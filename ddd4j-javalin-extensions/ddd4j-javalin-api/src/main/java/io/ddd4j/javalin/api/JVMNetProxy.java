@@ -5,11 +5,16 @@
 package io.ddd4j.javalin.api;
 
 
+/** 虚拟机网络代理配置项。 */
 public class JVMNetProxy {
 
+    /** 默认代理的启用开关配置名。 */
     public static final String JVM_NET_PROXY_ENABLE = "proxySet";
+    /** 默认代理的类型配置名。 */
     public static final String JVM_NET_PROXY_TYPE = "proxyType";
+    /** 默认代理的用户名配置名。 */
     public static final String JVM_NET_PROXY_USER = "proxyUser";
+    /** 默认代理的认证口令配置名。 */
     public static final String JVM_NET_PROXY_PASSWORD = "proxyPassword";
 
     /**
@@ -32,7 +37,9 @@ public class JVMNetProxy {
      */
 
     public static final String JVM_PROXY_HOST = "proxyHost";
+    /** 默认代理的不经代理的主机列表配置名。 */
     public static final String JVM_PROXY_NON_HOSTS = "nonProxyHosts";
+    /** 默认代理的端口配置名。 */
     public static final String JVM_PROXY_PORT = "proxyPort";
 
 
@@ -61,9 +68,13 @@ public class JVMNetProxy {
      */
 
     public static final String JVM_HTTP_PROXY_HOST = "http.proxyHost";
+    /** HTTP代理的端口配置名。 */
     public static final String JVM_HTTP_PROXY_PORT = "http.proxyPort";
+    /** HTTP代理的用户名配置名。 */
     public static final String JVM_HTTP_PROXY_USER = "http.proxyUser";
+    /** HTTP代理的认证口令配置名。 */
     public static final String JVM_HTTP_PROXY_PASSWORD = "http.proxyPassword";
+    /** HTTP代理的不经代理的主机列表配置名。 */
     public static final String JVM_HTTP_PROXY_NON_HOSTS = "http.nonProxyHosts";
 
     /**
@@ -85,6 +96,7 @@ public class JVMNetProxy {
      */
 
     public static final String JVM_HTTPS_PROXY_PROXYHOST = "https.proxyHost";
+    /** HTTPS代理的端口配置名。 */
     public static final String JVM_HTTPS_PROXY_PROXYPORT = "https.proxyPort";
 
     /**
@@ -108,7 +120,9 @@ public class JVMNetProxy {
      */
 
     public static final String JVM_FTP_PROXY_PROXYHOST = "ftp.proxyHost";
+    /** FTP代理的端口配置名。 */
     public static final String JVM_FTP_PROXY_PROXYPORT = "ftp.proxyPort";
+    /** FTP代理的不经代理的主机列表配置名。 */
     public static final String JVM_FTP_PROXY_NON_HOSTS = "ftp.nonProxyHosts";
 
     /**
@@ -130,6 +144,7 @@ public class JVMNetProxy {
      */
 
     public static final String JVM_SOCKS_PROXY_HOST = "socksProxyHost";
+    /** SOCKS代理的端口配置名。 */
     public static final String JVM_SOCKS_PROXY_PORT = "socksProxyPort";
 
 

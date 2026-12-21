@@ -6,6 +6,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.io.Serializable;
 
+/** 支持浅复制的基础对象。 */
 @SuppressWarnings("serial")
 public abstract class BaseBean implements Cloneable, Serializable {
 
@@ -24,6 +25,11 @@ public abstract class BaseBean implements Cloneable, Serializable {
         return ToStringBuilder.reflectionToString(this);
     }
 
+    /**
+     * 返回与原对象共享引用字段的浅副本。
+     * @param <T> 元素类型
+     * @return 与原对象共享引用字段的浅副本
+     */
     @SuppressWarnings("unchecked")
     public <T extends BaseBean> T shallowClone() {
         try {

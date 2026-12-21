@@ -35,7 +35,6 @@ public class Sequence {
      * 参考：http://www.cnblogs.com/relucent/p/4955340.html
      *
      * @param workerId 工作机器节点id,数据范围为0~31
-     * @return {@link Sequence}
      * @since 1.0.0
      */
     public Sequence(long workerId) {
@@ -62,7 +61,6 @@ public class Sequence {
      *
      * @param workerId     工作机器节点id,数据范围为0~31
      * @param dataCenterId 数据中心id,数据范围为0~31
-     * @return {@link Sequence}
      * @since 1.0.0
      */
     public Sequence(long workerId, long dataCenterId) {
@@ -90,7 +88,6 @@ public class Sequence {
      * @param workerId         工作机器节点id,数据范围为0~31
      * @param dataCenterId     数据中心id,数据范围为0~31
      * @param isUseSystemClock 是否使用{@link cn.hutool.core.date.SystemClock} 获取当前时间戳
-     * @return {@link Sequence}
      * @since 1.0.0
      */
     public Sequence(long workerId, long dataCenterId, boolean isUseSystemClock) {
@@ -119,7 +116,6 @@ public class Sequence {
      * @param dataCenterId     数据中心id,数据范围为0~31
      * @param isUseSystemClock 是否使用{@link cn.hutool.core.date.SystemClock} 获取当前时间戳
      * @param timeOffset       允许时间回拨的毫秒数
-     * @return {@link Sequence}
      * @since 1.0.0
      */
     public Sequence(long workerId, long dataCenterId, boolean isUseSystemClock, long timeOffset) {
@@ -149,7 +145,6 @@ public class Sequence {
      * @param isUseSystemClock    是否使用{@link cn.hutool.core.date.SystemClock} 获取当前时间戳
      * @param timeOffset          允许时间回拨的毫秒数
      * @param randomSequenceLimit 限定一个随机上限，在不同毫秒下生成序号时，给定一个随机数，避免偶数问题，0表示无随机，上限不包括值本身。
-     * @return {@link Sequence}
      * @since 1.0.0
      */
     public Sequence(long workerId, long dataCenterId, boolean isUseSystemClock, long timeOffset, long randomSequenceLimit) {
@@ -168,6 +163,10 @@ public class Sequence {
         return nextId;
     }
 
+    /**
+     * 返回雪花标识生成器。
+     * @return 雪花标识生成器
+     */
     public Snowflake getSnowflake() {
         return snowflake;
     }

@@ -26,11 +26,20 @@ import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.stream.Stream;
 
+/** 从连接点和注解解析请求幂等键。 */
 @Slf4j
 public class IdempotentUtils {
 
+    /** 解析幂等键表达式的解析器。 */
     protected static final ExpressionParser expressionParser = new SpelExpressionParser();
 
+    /**
+     * 返回按注解规则解析出的幂等键。
+     * @param joinPoint 被拦截的方法调用
+     * @param idempotent 方法上的幂等配置
+     * @return 按注解规则解析出的幂等键
+     * @throws IOException 读取请求数据失败时
+     */
     public static String getIdempotentKey(ProceedingJoinPoint joinPoint, ApiIdempotent idempotent) throws IOException {
         // 1、获取方法
         MethodSignature methodSignature = (MethodSignature) joinPoint.getSignature();

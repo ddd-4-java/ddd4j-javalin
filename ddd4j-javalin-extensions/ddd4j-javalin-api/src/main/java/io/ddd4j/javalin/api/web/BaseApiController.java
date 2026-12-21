@@ -10,6 +10,7 @@ import io.ddd4j.javalin.api.utils.HttpStatus;
 import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 
+/** 封装接口控制器共用的请求处理逻辑。 */
 @ApiResponses({
         // 1、框架层
         @ApiResponse(code = HttpStatus.SC_BAD_REQUEST, message = "参数类型不匹配或格式不正确", response = ApiRestResponse.class),

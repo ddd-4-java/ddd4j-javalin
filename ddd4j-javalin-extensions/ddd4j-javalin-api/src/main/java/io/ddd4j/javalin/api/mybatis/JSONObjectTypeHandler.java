@@ -14,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+/** 在数据库字段和JSON对象之间转换。 */
 public class JSONObjectTypeHandler extends BaseTypeHandler<JSONObject> {
 
     @Override

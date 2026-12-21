@@ -4,8 +4,10 @@
  */
 package io.ddd4j.javalin.api.utils;
 
+/** 生成文件访问所需的摘要与令牌。 */
 public class FastdfsUtils {
 
+    /** 计算文件访问摘要使用的字符集。 */
     public static String g_charset = "ISO8859-1";
 
     /**
@@ -15,6 +17,7 @@ public class FastdfsUtils {
      * @param ts         unix timestamp, unit: second
      * @param secret_key the secret key
      * @return token string
+     * @throws java.lang.Exception 示例执行失败时
      */
     public static String getToken(String file_id, long ts, String secret_key) throws Exception {
         byte[] bsFileId = file_id.getBytes(g_charset);
@@ -34,6 +37,7 @@ public class FastdfsUtils {
      *
      * @param source the input buffer
      * @return md5 string
+     * @throws java.security.NoSuchAlgorithmException 运行环境不支持指定摘要算法时
      */
     public static String md5(byte[] source) throws java.security.NoSuchAlgorithmException {
         char hexDigits[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};

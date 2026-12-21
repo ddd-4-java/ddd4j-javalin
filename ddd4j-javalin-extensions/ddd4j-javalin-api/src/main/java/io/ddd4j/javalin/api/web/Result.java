@@ -14,6 +14,10 @@ import java.util.Collections;
 import java.util.List;
 
 
+/**
+ * 封装结果记录与分页信息。
+ * @param <T> 数据类型
+ */
 @ApiModel(value = "Result", description = "分页查询结果对象")
 @Data
 public class Result<T> {
@@ -49,9 +53,14 @@ public class Result<T> {
     @ApiModelProperty(name = "rows", dataType = "java.util.List<T>", value = "数据集")
     private List<T> rows = Collections.emptyList();
 
+    /** 创建查询结果。 */
     public Result() {
     }
 
+    /**
+     * 按结果记录创建查询结果。
+     * @param rows 结果记录
+     */
     public Result(List<T> rows) {
 
         this.total = rows.size();
@@ -62,6 +71,11 @@ public class Result<T> {
 
     }
 
+    /**
+     * 按分页查询结果、结果记录创建查询结果。
+     * @param pageResult 分页查询结果
+     * @param rows 结果记录
+     */
     @SuppressWarnings("rawtypes")
     public Result(Page pageResult, List<T> rows) {
 

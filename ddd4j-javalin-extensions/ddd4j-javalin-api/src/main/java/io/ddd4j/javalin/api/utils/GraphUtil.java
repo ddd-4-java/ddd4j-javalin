@@ -7,8 +7,15 @@ import com.google.common.graph.MutableGraph;
 
 import java.util.*;
 
+/** 按节点依赖关系进行拓扑排序。 */
 public class GraphUtil {
 
+    /**
+     * 返回依赖在前的节点序列。
+     * @param <T> 元素类型
+     * @param graph 待排序的依赖图
+     * @return 依赖在前的节点序列
+     */
     public static <T> List<T> topologicalSort(Graph<T> graph) {
         List<T> sortedNodes = new ArrayList<>();
         Set<T> visitedNodes = new HashSet<>();
@@ -34,6 +41,10 @@ public class GraphUtil {
         sortedNodes.add(node);
     }
 
+    /**
+     * 演示依赖图的拓扑排序。
+     * @param args 命令行参数
+     */
     public static void main(String[] args) {
         // 创建一个可变图对象
         MutableGraph<Long> graph = GraphBuilder.directed().build();

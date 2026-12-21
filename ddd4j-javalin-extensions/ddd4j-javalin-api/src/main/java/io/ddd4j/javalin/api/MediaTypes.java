@@ -2,6 +2,7 @@ package io.ddd4j.javalin.api;
 
 import org.springframework.http.MediaType;
 
+/** 接口支持的媒体类型。 */
 public class MediaTypes {
 
     /**

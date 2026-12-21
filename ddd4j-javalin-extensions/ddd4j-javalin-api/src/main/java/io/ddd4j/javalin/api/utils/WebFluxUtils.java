@@ -17,6 +17,7 @@ import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 
+/** 读取响应式请求的内容类型、设备和网络信息。 */
 @Slf4j
 public class WebFluxUtils {
 
@@ -30,46 +31,92 @@ public class WebFluxUtils {
     private static final String LOCAL_IP = "127.0.0.1";
     private static final String UNKNOWN = "unknown";
 
+    /**
+     * 判断请求是否为异步、JSON或POST请求。
+     * @param request 当前请求
+     * @return 请求是否为异步、JSON或POST请求
+     */
     public static boolean isAjaxResponse(ServerHttpRequest request) {
         return isAjaxRequest(request) || isContentTypeJson(request) || isPostRequest(request);
     }
 
+    /**
+     * 判断请求是否为提交JSON的POST请求。
+     * @param request 当前请求
+     * @return 请求是否为提交JSON的POST请求
+     */
     public static boolean isObjectRequest(ServerHttpRequest request) {
         return isPostRequest(request) && isContentTypeJson(request);
     }
 
+    /**
+     * 判断请求是否为提交JSON的POST请求。
+     * @param request 当前请求
+     * @return 请求是否为提交JSON的POST请求
+     */
     public static boolean isObjectRequest(HttpRequest request) {
         return isPostRequest(request) && isContentTypeJson(request);
     }
 
+    /**
+     * 判断请求是否带有XMLHttpRequest标记。
+     * @param request 当前请求
+     * @return 请求是否带有XMLHttpRequest标记
+     */
     public static boolean isAjaxRequest(ServerHttpRequest request) {
         return XML_HTTP_REQUEST.equals(request.getHeaders().getFirst(X_REQUESTED_WITH));
     }
 
+    /**
+     * 判断请求是否带有XMLHttpRequest标记。
+     * @param request 当前请求
+     * @return 请求是否带有XMLHttpRequest标记
+     */
     public static boolean isAjaxRequest(HttpRequest request) {
         return request.getHeaders().get(X_REQUESTED_WITH).contains(XML_HTTP_REQUEST);
     }
 
+    /**
+     * 判断请求内容类型是否为JSON。
+     * @param request 当前请求
+     * @return 请求内容类型是否为JSON
+     */
     public static boolean isContentTypeJson(ServerHttpRequest request) {
         return request.getHeaders().get(HttpHeaders.CONTENT_TYPE).contains(CONTENT_TYPE_JSON);
     }
 
+    /**
+     * 判断请求内容类型是否为JSON。
+     * @param request 当前请求
+     * @return 请求内容类型是否为JSON
+     */
     public static boolean isContentTypeJson(HttpRequest request) {
         return request.getHeaders().get(HttpHeaders.CONTENT_TYPE).contains(CONTENT_TYPE_JSON);
     }
 
+    /**
+     * 判断请求方法是否为POST。
+     * @param request 当前请求
+     * @return 请求方法是否为POST
+     */
     public static boolean isPostRequest(ServerHttpRequest request) {
         return HttpMethod.POST.compareTo(request.getMethod()) == 0;
     }
 
+    /**
+     * 判断请求方法是否为POST。
+     * @param request 当前请求
+     * @return 请求方法是否为POST
+     */
     public static boolean isPostRequest(HttpRequest request) {
         return HttpMethod.POST.compareTo(request.getMethod()) == 0;
     }
 
     /**
-     * 2、从Flux<DataBuffer>中获取字符串的方法
+     * 2、从 {@code Flux<DataBuffer>} 中获取字符串的方法
      *
      * @return 请求体
+     * @param serverHttpRequest 响应式请求
      */
     public static String resolveBodyFromRequest(ServerHttpRequest serverHttpRequest) {
         if (serverHttpRequest.getHeaders().getContentLength() == 0) {
@@ -133,6 +180,11 @@ public class WebFluxUtils {
         return remoteAddr;
     }
 
+    /**
+     * 判断客户端与本机是否处于同一IPv4的/24网段。
+     * @param request 当前请求
+     * @return 客户端与本机是否处于同一IPv4的/24网段
+     */
     public static boolean isSameSegment(ServerHttpRequest request) {
         String localIp = request.getLocalAddress().getAddress().getHostAddress();
         String remoteIp = getRemoteAddr(request);
@@ -142,6 +194,11 @@ public class WebFluxUtils {
         return flag;
     }
 
+    /**
+     * 返回按网络字节序合并的32位地址值。
+     * @param ipOrMask 点分十进制地址或子网掩码
+     * @return 按网络字节序合并的32位地址值
+     */
     public static int getIpV4Value(String ipOrMask) {
         byte[] addr = getIpV4Bytes(ipOrMask);
         int address1 = addr[3] & 0xFF;
@@ -151,6 +208,11 @@ public class WebFluxUtils {
         return address1;
     }
 
+    /**
+     * 返回地址或掩码的字节表示。
+     * @param ipOrMask 点分十进制地址或子网掩码
+     * @return 地址或掩码的字节表示
+     */
     public static byte[] getIpV4Bytes(String ipOrMask) {
         try {
 
@@ -166,6 +228,11 @@ public class WebFluxUtils {
         return new byte[4];
     }
 
+    /**
+     * 返回从请求中提取的设备标识。
+     * @param request 当前请求
+     * @return 从请求中提取的设备标识
+     */
     public static String getDeviceId(ServerHttpRequest request) {
         HttpHeaders headers = request.getHeaders();
         // 1、判断是否 Apple 设备

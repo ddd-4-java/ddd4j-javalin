@@ -9,9 +9,15 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+/** 读取当前Servlet请求、设备标识与请求属性。 */
 @Slf4j
 public class WebUtils {
 
+    /**
+     * 返回从请求中提取的设备标识。
+     * @param request 当前请求
+     * @return 从请求中提取的设备标识
+     */
     public static String getDeviceId(HttpServletRequest request) {
         // 1、判断是否 Apple 设备
         String deviceId = request.getHeader(XHeaders.X_DEVICE_IDFA);
@@ -34,6 +40,10 @@ public class WebUtils {
         return deviceId;
     }
 
+    /**
+     * 返回当前线程关联的Servlet请求。
+     * @return 当前线程关联的Servlet请求
+     */
     public static HttpServletRequest getHttpServletRequest() {
         try {
             RequestAttributes requestAttributes = getRequestAttributesSafely();
@@ -46,6 +56,10 @@ public class WebUtils {
         return null;
     }
 
+    /**
+     * 返回当前请求的上下文属性。
+     * @return 当前请求的上下文属性
+     */
     public static RequestAttributes getRequestAttributesSafely() {
         RequestAttributes requestAttributes = null;
         try {

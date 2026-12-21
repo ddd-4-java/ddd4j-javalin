@@ -13,6 +13,7 @@ public enum ApiCode {
 
     // --- 2xx Client Error ---
 
+    /** 请求成功。 */
     SC_SUCCESS(ApiCodeValue.SC_SUCCESS, Constants.RT_SUCCESS, "请求成功"),
 
     // --- 4xx Client Error ---
@@ -20,10 +21,10 @@ public enum ApiCode {
     // HTTP Status 4xx(客户端错误，请求包含语法错误或无法完成请求) ->这些状态代码表示请求可能出错，妨碍了服务器的处理。
 
     /**
-     * 异常：HTTP Status 400（错误请求） -> 服务器不理解请求的语法。</br>
-     * TypeMismatchException 400 (Bad Request)</br>
-     * HttpMessageNotReadableException 400 (Bad Request)</br>
-     * MissingServletRequestParameterException 400 (Bad Request)</br>
+     * 异常：HTTP Status 400（错误请求） -> 服务器不理解请求的语法。<br>
+     * TypeMismatchException 400 (Bad Request)<br>
+     * HttpMessageNotReadableException 400 (Bad Request)<br>
+     * MissingServletRequestParameterException 400 (Bad Request)<br>
      */
     SC_BAD_REQUEST(HttpStatus.SC_BAD_REQUEST, Constants.RT_FAIL, "请求语法错误"),
     /**
@@ -166,10 +167,13 @@ public enum ApiCode {
      */
     SC_METHOD_ARGUMENT_NOT_VALID(HttpStatus.SC_BAD_REQUEST, Constants.RT_FAIL, "参数验证失败"),
 
+    /** 拒绝访问。 */
     SC_ACCESS_DENIED(HttpStatus.SC_UNAUTHORIZED, Constants.RT_FAIL, "不允许访问（功能未授权）"),
 
+    /** 业务失败。 */
     SC_FAIL(ApiCodeValue.SC_FAIL, Constants.RT_FAIL, "失败"),
 
+    /** 结果为空。 */
     SC_EMPTY(ApiCodeValue.SC_FAIL, Constants.RT_FAIL, "数据为空"),
 
     /**
@@ -260,30 +264,66 @@ public enum ApiCode {
         return String.valueOf(code);
     }
 
+    /**
+     * 返回业务编码。
+     * @return 业务编码
+     */
     public int getCode() {
         return code;
     }
 
+    /**
+     * 返回状态标记。
+     * @return 状态标记
+     */
     public String getStatus() {
         return status;
     }
 
+    /**
+     * 返回响应原因。
+     * @return 响应原因
+     */
     public String getReason() {
         return reason;
     }
 
+    /**
+     * 构造当前业务码对应的响应。
+     * @param <T> 响应数据类型
+     * @return 当前业务码对应的响应
+     */
     public <T> ApiRestResponse<T> toResponse() {
         return ApiRestResponse.of(this);
     }
 
+    /**
+     * 构造当前业务码对应的响应。
+     * @param <T> 响应数据类型
+     * @param message 响应消息
+     * @return 当前业务码对应的响应
+     */
     public <T> ApiRestResponse<T> toResponse(String message) {
         return ApiRestResponse.of(this, message, null);
     }
 
+    /**
+     * 构造当前业务码对应的响应。
+     * @param <T> 响应数据类型
+     * @param data 业务数据
+     * @return 当前业务码对应的响应
+     */
     public <T> ApiRestResponse<T> toResponse(T data) {
         return ApiRestResponse.of(this, data);
     }
 
+    /**
+     * 构造当前业务码对应的响应。
+     * @param <T> 响应数据类型
+     * @param message 响应消息
+     * @param data 业务数据
+     * @return 当前业务码对应的响应
+     */
     public <T> ApiRestResponse<T> toResponse(String message, T data) {
         return ApiRestResponse.of(this, message, data);
     }

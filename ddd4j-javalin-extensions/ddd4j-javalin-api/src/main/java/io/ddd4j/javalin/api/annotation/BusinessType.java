@@ -65,26 +65,51 @@ public enum BusinessType {
         this.desc = desc;
     }
 
+    /**
+     * 返回标识键。
+     * @return 标识键
+     */
     public String getKey() {
         return key;
     }
 
+    /**
+     * 设置查询键。
+     * @param key 查询键
+     */
     public void setKey(String key) {
         this.key = key;
     }
 
+    /**
+     * 返回说明文字。
+     * @return 说明文字
+     */
     public String getDesc() {
         return desc;
     }
 
+    /**
+     * 设置说明文字。
+     * @param desc 说明文字
+     */
     public void setDesc(String desc) {
         this.desc = desc;
     }
 
+    /**
+     * 判断是否表示同一类型。
+     * @param relation 待比较的业务类型
+     * @return 是否表示同一类型
+     */
     public boolean equals(BusinessType relation) {
         return this.compareTo(relation) == 0;
     }
 
+    /**
+     * 返回所有业务类型的键和说明。
+     * @return 所有业务类型的键和说明
+     */
     public static List<Map<String, String>> toList() {
         List<Map<String, String>> typeList = new LinkedList<Map<String, String>>();
         for (BusinessType typeEnum : BusinessType.values()) {
@@ -93,6 +118,10 @@ public enum BusinessType {
         return typeList;
     }
 
+    /**
+     * 返回业务类型的键和说明。
+     * @return 业务类型的键和说明
+     */
     public Map<String, String> toMap() {
         Map<String, String> typeMap = new HashMap<String, String>();
         typeMap.put("key", this.getKey());

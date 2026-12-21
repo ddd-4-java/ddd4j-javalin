@@ -12,6 +12,7 @@ import lombok.experimental.Accessors;
 
 import java.util.List;
 
+/** 携带排序条件的分页请求基类。 */
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)

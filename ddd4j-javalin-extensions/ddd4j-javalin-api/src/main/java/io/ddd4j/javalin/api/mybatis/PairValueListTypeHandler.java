@@ -18,6 +18,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 
+/** 在数据库字段和键值对列表之间转换。 */
 public class PairValueListTypeHandler extends BaseTypeHandler<List<PairModel>> {
 
     @Override

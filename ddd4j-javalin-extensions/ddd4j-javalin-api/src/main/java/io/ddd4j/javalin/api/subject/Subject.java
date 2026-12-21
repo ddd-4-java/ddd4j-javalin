@@ -3,14 +3,34 @@ package io.ddd4j.javalin.api.subject;
 import java.util.Collection;
 import java.util.List;
 
+/** 提供调用主体的身份和权限判断。 */
 public interface Subject {
 
+    /**
+     * 返回调用主体的身份。
+     * @return 调用主体的身份
+     */
     Object getPrincipal();
 
+    /**
+     * 返回指定权限的检查结果。
+     * @param permission 需要检查的权限
+     * @return 指定权限的检查结果
+     */
     boolean isPermitted(String permission);
 
+    /**
+     * 返回按传入顺序排列的逐项权限检查结果。
+     * @param permissions 需要检查的权限列表
+     * @return 按传入顺序排列的逐项权限检查结果
+     */
     boolean[] isPermitted(String... permissions);
 
+    /**
+     * 判断是否具备全部指定权限。
+     * @param permissions 需要检查的权限列表
+     * @return 是否具备全部指定权限
+     */
     boolean isPermittedAll(String... permissions);
 
     /**
@@ -24,7 +44,7 @@ public interface Subject {
     /**
      * Checks if this Subject has the specified roles, returning a boolean array indicating
      * which roles are associated.
-     * <p/>
+     *
      * This is primarily a performance-enhancing method to help reduce the number of
      * {@link #hasRole} invocations over the wire in client/server systems.
      *
@@ -46,7 +66,7 @@ public interface Subject {
     /**
      * Returns {@code true} if this Subject/user proved their identity <em>during their current session</em>
      * by providing valid credentials matching those known to the system, {@code false} otherwise.
-     * <p/>
+     *
      * Note that even if this Subject's identity has been remembered via 'remember me' services, this method will
      * still return {@code false} unless the user has actually logged in with proper credentials <em>during their
      * current session</em>.  See the {@link #isRemembered() isRemembered()} method JavaDoc for more.
@@ -57,6 +77,10 @@ public interface Subject {
      */
     boolean isAuthenticated();
 
+    /**
+     * 判断当前身份是否由记住登录状态恢复。
+     * @return 当前身份是否由记住登录状态恢复
+     */
     boolean isRemembered();
 
 }

@@ -14,14 +14,14 @@ import java.util.Map;
 /**
  * A ThreadContext provides a means of binding and unbinding objects to the
  * current thread based on key/value pairs.
- * <p/>
+ *
  * <p>An internal {@link HashMap} is used to maintain the key/value pairs
  * for each thread.</p>
- * <p/>
+ *
  * <p>If the desired behavior is to ensure that bound data is not shared across
  * threads in a pooled or reusable threaded environment, the application (or more likely a framework) must
  * bind and remove any necessary values at the beginning and end of stack
- * execution, respectively (i.e. individually explicitly or all via the <tt>clear</tt> method).</p>
+ * execution, respectively (i.e. individually explicitly or all via the <code>clear</code> method).</p>
  */
 public class ThreadContext {
 
@@ -30,7 +30,9 @@ public class ThreadContext {
      */
     private static final Logger log = LoggerFactory.getLogger(ThreadContext.class);
 
+    /** 线程上下文中的安全管理器键。 */
     public static final String SECURITY_MANAGER_KEY = ThreadContext.class.getName() + "_SECURITY_MANAGER_KEY";
+    /** 线程上下文中的调用主体键。 */
     public static final String SUBJECT_KEY = ThreadContext.class.getName() + "_SUBJECT_KEY";
 
     private static final ThreadLocal<Map<Object, Object>> resources = new TransmittableThreadLocal<Map<Object, Object>>();
@@ -116,11 +118,11 @@ public class ThreadContext {
     }
 
     /**
-     * Binds <tt>value</tt> for the given <code>key</code> to the current thread.
-     * <p/>
-     * <p>A <tt>null</tt> <tt>value</tt> has the same effect as if <tt>remove</tt> was called for the given
-     * <tt>key</tt>, i.e.:
-     * <p/>
+     * Binds <code>value</code> for the given <code>key</code> to the current thread.
+     *
+     * <p>A <code>null</code> <code>value</code> has the same effect as if <code>remove</code> was called for the given
+     * <code>key</code>, i.e.:
+     *
      * <pre>
      * if ( value == null ) {
      *     remove( key );
@@ -128,7 +130,7 @@ public class ThreadContext {
      *
      * @param key   The key with which to identify the <code>value</code>.
      * @param value The value to bind to the thread.
-     * @throws IllegalArgumentException if the <code>key</code> argument is <tt>null</tt>.
+     * @throws IllegalArgumentException if the <code>key</code> argument is <code>null</code>.
      */
     public static void put(Object key, Object value) {
         if (key == null) {
@@ -155,8 +157,8 @@ public class ThreadContext {
      * thread.
      *
      * @param key The key identifying the value bound to the current thread.
-     * @return the object unbound or <tt>null</tt> if there was nothing bound
-     * under the specified <tt>key</tt> name.
+     * @return the object unbound or <code>null</code> if there was nothing bound
+     * under the specified <code>key</code> name.
      */
     public static Object remove(Object key) {
         Map<Object, Object> perThreadResources = resources.get();
@@ -173,7 +175,7 @@ public class ThreadContext {
 
     /**
      * {@link ThreadLocal#remove Remove}s the underlying {@link ThreadLocal ThreadLocal} from the thread.
-     * <p/>
+     *
      * This method is meant to be the final 'clean up' operation that is called at the end of thread execution to
      * prevent thread corruption in pooled thread environments.
      *
@@ -186,16 +188,16 @@ public class ThreadContext {
     /**
      * Convenience method that simplifies retrieval of the application's SecurityManager instance from the current
      * thread. If there is no SecurityManager bound to the thread (probably because framework code did not bind it
-     * to the thread), this method returns <tt>null</tt>.
-     * <p/>
+     * to the thread), this method returns <code>null</code>.
+     *
      * It is merely a convenient wrapper for the following:
-     * <p/>
+     *
      * <code>return (SecurityManager)get( SECURITY_MANAGER_KEY );</code>
-     * <p/>
+     *
      * This method only returns the bound value if it exists - it does not remove it
      * from the thread.  To remove it, one must call {@link #unbindSecurityManager() unbindSecurityManager()} instead.
      *
-     * @return the Subject object bound to the thread, or <tt>null</tt> if there isn't one bound.
+     * @return the Subject object bound to the thread, or <code>null</code> if there isn't one bound.
      * @since 0.9
      */
     public static SecurityManager getSecurityManager() {
@@ -205,11 +207,11 @@ public class ThreadContext {
 
     /**
      * Convenience method that simplifies binding the application's SecurityManager instance to the ThreadContext.
-     * <p/>
+     *
      * <p>The method's existence is to help reduce casting in code and to simplify remembering of
-     * ThreadContext key names.  The implementation is simple in that, if the SecurityManager is not <tt>null</tt>,
+     * ThreadContext key names.  The implementation is simple in that, if the SecurityManager is not <code>null</code>,
      * it binds it to the thread, i.e.:
-     * <p/>
+     *
      * <pre>
      * if (securityManager != null) {
      *     put( SECURITY_MANAGER_KEY, securityManager);
@@ -227,16 +229,16 @@ public class ThreadContext {
 
     /**
      * Convenience method that simplifies removal of the application's SecurityManager instance from the thread.
-     * <p/>
+     *
      * The implementation just helps reduce casting and remembering of the ThreadContext key name, i.e it is
      * merely a convenient wrapper for the following:
-     * <p/>
+     *
      * <code>return (SecurityManager)remove( SECURITY_MANAGER_KEY );</code>
-     * <p/>
+     *
      * If you wish to just retrieve the object from the thread without removing it (so it can be retrieved later
      * during thread execution), use the {@link #getSecurityManager() getSecurityManager()} method instead.
      *
-     * @return the application's SecurityManager instance previously bound to the thread, or <tt>null</tt> if there
+     * @return the application's SecurityManager instance previously bound to the thread, or <code>null</code> if there
      * was none bound.
      * @since 0.9
      */
@@ -246,15 +248,15 @@ public class ThreadContext {
 
     /**
      * Convenience method that simplifies retrieval of a thread-bound Subject.  If there is no
-     * Subject bound to the thread, this method returns <tt>null</tt>.  It is merely a convenient wrapper
+     * Subject bound to the thread, this method returns <code>null</code>.  It is merely a convenient wrapper
      * for the following:
-     * <p/>
+     *
      * <code>return (Subject)get( SUBJECT_KEY );</code>
-     * <p/>
+     *
      * This method only returns the bound value if it exists - it does not remove it
      * from the thread.  To remove it, one must call {@link #unbindSubject() unbindSubject()} instead.
      *
-     * @return the Subject object bound to the thread, or <tt>null</tt> if there isn't one bound.
+     * @return the Subject object bound to the thread, or <code>null</code> if there isn't one bound.
      * @since 0.2
      */
     public static Subject getSubject() {
@@ -264,11 +266,11 @@ public class ThreadContext {
 
     /**
      * Convenience method that simplifies binding a Subject to the ThreadContext.
-     * <p/>
+     *
      * <p>The method's existence is to help reduce casting in your own code and to simplify remembering of
-     * ThreadContext key names.  The implementation is simple in that, if the Subject is not <tt>null</tt>,
+     * ThreadContext key names.  The implementation is simple in that, if the Subject is not <code>null</code>,
      * it binds it to the thread, i.e.:
-     * <p/>
+     *
      * <pre>
      * if (subject != null) {
      *     put( SUBJECT_KEY, subject );
@@ -285,16 +287,16 @@ public class ThreadContext {
 
     /**
      * Convenience method that simplifies removal of a thread-local Subject from the thread.
-     * <p/>
+     *
      * The implementation just helps reduce casting and remembering of the ThreadContext key name, i.e it is
      * merely a convenient wrapper for the following:
-     * <p/>
+     *
      * <code>return (Subject)remove( SUBJECT_KEY );</code>
-     * <p/>
+     *
      * If you wish to just retrieve the object from the thread without removing it (so it can be retrieved later during
      * thread execution), you should use the {@link #getSubject() getSubject()} method for that purpose.
      *
-     * @return the Subject object previously bound to the thread, or <tt>null</tt> if there was none bound.
+     * @return the Subject object previously bound to the thread, or <code>null</code> if there was none bound.
      * @since 0.2
      */
     public static Subject unbindSubject() {

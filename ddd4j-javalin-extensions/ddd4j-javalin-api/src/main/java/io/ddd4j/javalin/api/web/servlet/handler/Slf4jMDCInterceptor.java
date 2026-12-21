@@ -10,10 +10,15 @@ import org.springframework.web.servlet.ModelAndView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/** 拦截请求并维护日志诊断上下文。 */
 public class Slf4jMDCInterceptor implements HandlerInterceptor {
 
     private final Sequence sequence;
 
+    /**
+     * 按字符序列创建日志上下文拦截器。
+     * @param sequence 字符序列
+     */
     public Slf4jMDCInterceptor(Sequence sequence) {
         this.sequence = sequence;
     }

@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.TreeMap;
 
+/** 构造请求签名并核验客户端提交的签名。 */
 @Slf4j
 public class SignUtils {
 
@@ -41,7 +42,7 @@ public class SignUtils {
      * @param body     方法体
      * @param salt     密钥
      * @return 签名原文
-     * @throws UnsupportedEncodingException
+     * @throws UnsupportedEncodingException 参数编码不可用时
      */
     protected static String signOrigin(String token, MultiValueMap<String, String> formData, String body, String salt) throws UnsupportedEncodingException {
 
@@ -80,6 +81,15 @@ public class SignUtils {
         return DigestUtils.md5DigestAsHex(signOrigin.getBytes());
     }
 
+    /**
+     * 返回按请求参数、正文与盐值计算的签名。
+     * @param token 请求令牌
+     * @param formData 表单参数
+     * @param body 请求正文
+     * @param salt 签名盐值
+     * @return 按请求参数、正文与盐值计算的签名
+     * @throws UnsupportedEncodingException 参数编码不可用时
+     */
     public static String sign(String token, MultiValueMap<String, String> formData, String body, String salt) throws UnsupportedEncodingException {
 
         String originSign = signOrigin(token, formData, body, salt);
@@ -98,6 +108,19 @@ public class SignUtils {
 
     }
 
+    /**
+     * 判断客户端签名是否通过验证。
+     * @param token 请求令牌
+     * @param appId 应用标识
+     * @param appVersion 客户端版本
+     * @param appChannel 客户端分发渠道
+     * @param fixedSecret 应用约定的签名密钥
+     * @param clientSign 客户端提交的签名
+     * @param params 请求参数
+     * @param body 请求正文
+     * @return 客户端签名是否通过验证
+     * @throws UnsupportedEncodingException 参数编码不可用时
+     */
     public static boolean verify(String token, String appId, String appVersion, String appChannel,
                                  String fixedSecret, String clientSign, MultiValueMap<String, String> params, String body)
             throws UnsupportedEncodingException {
@@ -117,7 +140,7 @@ public class SignUtils {
      * @param body     方法体
      * @param salt     密钥
      * @return 签名原文
-     * @throws UnsupportedEncodingException
+     * @throws UnsupportedEncodingException 参数编码不可用时
      */
     protected static String signOrigin(String token, Map<String, String[]> formData, String body, String salt) throws UnsupportedEncodingException {
 
@@ -156,6 +179,15 @@ public class SignUtils {
         return DigestUtils.md5DigestAsHex(signOrigin.getBytes());
     }
 
+    /**
+     * 返回按请求参数、正文与盐值计算的签名。
+     * @param token 请求令牌
+     * @param formData 表单参数
+     * @param body 请求正文
+     * @param salt 签名盐值
+     * @return 按请求参数、正文与盐值计算的签名
+     * @throws UnsupportedEncodingException 参数编码不可用时
+     */
     public static String sign(String token, Map<String, String[]> formData, String body, String salt) throws UnsupportedEncodingException {
 
         String originSign = signOrigin(token, formData, body, salt);
@@ -174,6 +206,19 @@ public class SignUtils {
 
     }
 
+    /**
+     * 判断客户端签名是否通过验证。
+     * @param token 请求令牌
+     * @param appId 应用标识
+     * @param appVersion 客户端版本
+     * @param appChannel 客户端分发渠道
+     * @param fixedSecret 应用约定的签名密钥
+     * @param clientSign 客户端提交的签名
+     * @param formData 表单参数
+     * @param body 请求正文
+     * @return 客户端签名是否通过验证
+     * @throws UnsupportedEncodingException 参数编码不可用时
+     */
     public static boolean verify(String token, String appId, String appVersion, String appChannel,
                                  String fixedSecret, String clientSign, Map<String, String[]> formData, String body)
             throws UnsupportedEncodingException {
@@ -185,6 +230,11 @@ public class SignUtils {
         return sign.equals(clientSign);
     }
 
+    /**
+     * 演示请求签名和校验。
+     * @param args 命令行参数
+     * @throws Exception 示例执行失败时
+     */
     public static void main(String[] args) throws Exception {
 
         String appId = "1", appVersion = "20000", appChannel = "ASO000", fixedSecret = "z2023";

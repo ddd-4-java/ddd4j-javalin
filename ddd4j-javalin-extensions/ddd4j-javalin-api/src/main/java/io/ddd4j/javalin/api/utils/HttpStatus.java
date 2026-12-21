@@ -8,7 +8,7 @@ package io.ddd4j.javalin.api.utils;
  * 标准Http状态码
  *
  * @author wandl
- * @See org.springframework.http.HttpStatus
+ * @see org.springframework.http.HttpStatus
  */
 public interface HttpStatus {
 
@@ -308,18 +308,23 @@ public interface HttpStatus {
     //HTTP Status 505（HTTP 版本不受支持）    -> 服务器不支持请求中所用的 HTTP 协议版本。
     public static final int SC_HTTP_VERSION_NOT_SUPPORTED = 505;
     // HTTP Status 506（服务器内部配置错误）-> 由《透明内容协商协议》（RFC 2295）扩展，代表服务器存在内部配置错误：被请求的协商变元资源被配置为在透明内容协商中使用自己，因此在一个协商处理中不是一个合适的重点。
+    /** 协商目标自身也参与内容协商。 */
     public static final int SC_VARIANT_ALSO_NEGOTIATES = 506;
     /**
      * {@code 507 Insufficient Storage} (WebDAV - RFC 2518)
      */
     public static final int SC_INSUFFICIENT_STORAGE = 507;
     // HTTP Status 508（存储空间不足）
+    /** 检测到循环。 */
     public static final int SC_LOOP_DETECTED = 508;
     // HTTP Status 509（服务器达到带宽限制）->这不是一个官方的状态码，但是仍被广泛使用。
+    /** 带宽限额已用尽。 */
     public static final int SC_BANDWIDTH_LIMIT_EXCEEDED = 509;
     // HTTP Status 510（获取资源所需要的策略并没有没满足）
+    /** 缺少协议扩展。 */
     public static final int SC_NOT_EXTENDED = 510;
     // HTTP Status 511（要求网络认证）
+    /** 需要网络认证。 */
     public static final int SC_NETWORK_AUTHENTICATION_REQUIRED = 511;
 
 }

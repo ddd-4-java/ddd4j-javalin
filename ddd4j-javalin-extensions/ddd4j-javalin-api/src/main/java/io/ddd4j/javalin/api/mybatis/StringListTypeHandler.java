@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 
+/** 在数据库字段和字符串列表之间转换。 */
 public class StringListTypeHandler extends BaseTypeHandler<List<String>> {
 
     @Override

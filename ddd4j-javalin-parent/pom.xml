@@ -6,7 +6,7 @@
         <groupId>io.ddd4j.javalin</groupId>
         <artifactId>ddd4j-javalin-dependencies</artifactId>
         <version>${revision}</version>
-        <relativePath>../ddd4j-javalin-dependencies</relativePath>
+        <relativePath>../ddd4j-javalin-dependencies/pom.xml</relativePath>
     </parent>
 
     <artifactId>ddd4j-javalin-parent</artifactId>

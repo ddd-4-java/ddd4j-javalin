@@ -11,6 +11,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 
+/** 校验字符串能否按指定日期格式解析。 */
 public class StringDateValueValidator implements ConstraintValidator<StringDateValue, String> {
 
     private static Logger logger = LoggerFactory.getLogger(StringDateValueValidator.class);

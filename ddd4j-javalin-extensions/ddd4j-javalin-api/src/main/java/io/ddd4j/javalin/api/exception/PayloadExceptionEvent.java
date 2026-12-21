@@ -7,9 +7,11 @@ package io.ddd4j.javalin.api.exception;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.util.Assert;
 
+/** 向应用事件监听器传递异常。 */
 @SuppressWarnings("serial")
 public class PayloadExceptionEvent extends ApplicationEvent {
 
+    /** 触发事件的异常。 */
     private final Exception payload;
 
     /**
@@ -26,6 +28,7 @@ public class PayloadExceptionEvent extends ApplicationEvent {
 
     /**
      * Return the payload of the event.
+     * @return 触发事件的异常
      */
     public Exception getPayload() {
         return this.payload;

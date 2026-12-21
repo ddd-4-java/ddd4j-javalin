@@ -20,14 +20,14 @@ public class AppUtils {
             "W", "X", "Y", "Z"};
 
     /**
-     * @Description: <p>
      * 短8位UUID思想其实借鉴微博短域名的生成方式，但是其重复概率过高，而且每次生成4个，需要随即选取一个。
      * 本算法利用62个可打印字符，通过随机生成32位UUID，由于UUID都为十六进制，所以将UUID分成8组，每4个为一组，然后通过模62操作，结果作为索引取出字符，
      * 这样重复率大大降低。
      * 经测试，在生成一千万个数据也没有出现重复，完全满足大部分需求。
-     * </p>
+     *
      * @author mazhq
-     * @date 2019/8/27 16:16
+     * @since 2019-08-27
+     * @return 根据随机UUID生成的八字符应用标识
      */
     public static String getAppId() {
         StringBuffer shortBuffer = new StringBuffer();
@@ -41,6 +41,11 @@ public class AppUtils {
 
     }
 
+    /**
+     * 返回按应用标识和盐值计算的摘要。
+     * @param appId 应用标识
+     * @return 按应用标识和盐值计算的摘要
+     */
     public static String getAppSecret(String appId) {
         return getAppSecret(appId, SERVER_NAME);
     }
@@ -51,7 +56,10 @@ public class AppUtils {
      * </P>
      *
      * @author mazhq
-     * @date 2019/8/27 16:32
+     * @since 2019-08-27
+     * @param appId 应用标识
+     * @param appSalt 应用盐值
+     * @return 按应用标识和盐值计算的摘要
      */
     public static String getAppSecret(String appId, String appSalt) {
         try {
@@ -83,6 +91,10 @@ public class AppUtils {
         }
     }
 
+    /**
+     * 演示应用标识与摘要的生成。
+     * @param args 命令行参数
+     */
     public static void main(String[] args) {
         String appId = getAppId();
         String appSecret = getAppSecret(appId);

@@ -9,6 +9,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.util.Arrays;
 import java.util.List;
 
+/** 按允许值列表和空值策略校验字段。 */
 public class AllowedValuesValidator implements ConstraintValidator<AllowableValues, String> {
 
     List<String> allows;

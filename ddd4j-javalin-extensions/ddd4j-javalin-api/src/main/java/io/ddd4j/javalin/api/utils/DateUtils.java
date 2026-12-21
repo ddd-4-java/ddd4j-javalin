@@ -4,13 +4,15 @@ import java.time.*;
 import java.util.Calendar;
 import java.util.Date;
 
+/** 日期转换及分钟边界计算。 */
 public class DateUtils extends hitool.core.lang3.time.DateUtils {
 
     /**
      * 获取前一个分钟值以0或者5结尾的时间点（单位：毫秒）
      * [00,05,10,15,20,25,30,35,40,45,50,55]
      *
-     * @return
+     * @return 前一个整五分钟边界的时间戳
+     * @param baseTime 基准时刻
      */
     public static long getPreviousMillisEndWithMinute0or5(Date baseTime) {
         Calendar calendar = Calendar.getInstance();
@@ -37,7 +39,8 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
      * 获取下一个分钟值以0或者5结尾的时间点（单位：毫秒）
      * [00,05,10,15,20,25,30,35,40,45,50,55]
      *
-     * @return
+     * @return 下一个整五分钟边界的时间戳
+     * @param baseTime 基准时刻
      */
     public static long getNextMillisEndWithMinute0or5(Date baseTime) {
         Calendar calendar = Calendar.getInstance();
@@ -63,7 +66,8 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
      * 获取前一个分钟值以0结尾的时间点（单位：毫秒）
      * [00,10,20,30,40,50]
      *
-     * @return
+     * @return 前一个整十分钟边界的时间戳
+     * @param baseTime 基准时刻
      */
     public static long getPreviousMillisEndWithMinute0(Date baseTime) {
         Calendar calendar = Calendar.getInstance();
@@ -90,7 +94,8 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
      * 获取下一个分钟值以0结尾的时间点（单位：毫秒）
      * [00,10,20,30,40,50]
      *
-     * @return
+     * @return 下一个整十分钟边界的时间戳
+     * @param baseTime 基准时刻
      */
     public static long getNextMillisEndWithMinute0(Date baseTime) {
         Calendar calendar = Calendar.getInstance();
@@ -113,6 +118,9 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
 
     /**
      * 计算两个时间差
+     * @param startDate 起始日期
+     * @param endDate 结束日期
+     * @return 以天、小时和分钟表示的时间差
      */
     public static String getDatePoor(Date startDate, Date endDate) {
         long nd = 1000 * 24 * 60 * 60;
@@ -134,6 +142,9 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
 
     /**
      * 计算两个时间差
+     * @param startDateTime 起始时刻
+     * @param endDateTime 结束时刻
+     * @return 以天、小时和分钟表示的时间差
      */
     public static String getDatePoor(LocalDate startDateTime, LocalDate endDateTime) {
         // Using Duration
@@ -146,6 +157,9 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
 
     /**
      * 计算两个时间差
+     * @param startDateTime 起始时刻
+     * @param endDateTime 结束时刻
+     * @return 以天、小时和分钟表示的时间差
      */
     public static String getDatePoor(LocalDateTime startDateTime, LocalDateTime endDateTime) {
         // Using Duration
@@ -158,6 +172,8 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
 
     /**
      * 增加 LocalDateTime ==> Date
+     * @param temporalAccessor 待转换的日期或时间
+     * @return 转换后的日期对象
      */
     public static Date toDate(LocalDateTime temporalAccessor) {
         ZonedDateTime zdt = temporalAccessor.atZone(ZoneId.systemDefault());
@@ -166,6 +182,8 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
 
     /**
      * 增加 LocalDate ==> Date
+     * @param temporalAccessor 待转换的日期或时间
+     * @return 转换后的日期对象
      */
     public static Date toDate(LocalDate temporalAccessor) {
         LocalDateTime localDateTime = LocalDateTime.of(temporalAccessor, LocalTime.of(0, 0, 0));
@@ -173,6 +191,11 @@ public class DateUtils extends hitool.core.lang3.time.DateUtils {
         return Date.from(zdt.toInstant());
     }
 
+    /**
+     * 返回时间戳对应的本地日期时间。
+     * @param time 时间戳（毫秒）
+     * @return 时间戳对应的本地日期时间
+     */
     public static LocalDateTime millsToLocalDateTime(long time) {
         return LocalDateTime.ofInstant(new Date(time).toInstant(), ZoneId.systemDefault());
     }

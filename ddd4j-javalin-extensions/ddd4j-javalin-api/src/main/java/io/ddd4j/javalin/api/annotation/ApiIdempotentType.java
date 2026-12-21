@@ -20,14 +20,29 @@ public enum ApiIdempotentType {
      */
     ARGS;
 
+    /**
+     * 判断是否表示同一类型。
+     * @param type 类型标识
+     * @return 是否表示同一类型
+     */
     public boolean equals(ApiIdempotentType type) {
         return this.compareTo(type) == 0;
     }
 
+    /**
+     * 判断是否表示同一类型。
+     * @param type 类型标识
+     * @return 是否表示同一类型
+     */
     public boolean equals(String type) {
         return this.compareTo(ApiIdempotentType.valueOfIgnoreCase(type)) == 0;
     }
 
+    /**
+     * 返回忽略大小写匹配的幂等类型。
+     * @param type 类型标识
+     * @return 忽略大小写匹配的幂等类型
+     */
     public static ApiIdempotentType valueOfIgnoreCase(String type) {
 
         for (ApiIdempotentType typeEnum : ApiIdempotentType.values()) {

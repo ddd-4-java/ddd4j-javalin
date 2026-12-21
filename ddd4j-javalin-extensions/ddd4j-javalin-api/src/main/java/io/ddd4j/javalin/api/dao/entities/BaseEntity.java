@@ -14,6 +14,10 @@ import lombok.Setter;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
+/**
+ * 持久化实体的公共字段。
+ * @param <T> 数据类型
+ */
 @Getter
 @Setter
 @SuppressWarnings("serial")

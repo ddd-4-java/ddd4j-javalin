@@ -9,8 +9,10 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
+/** 按权重和剩余额度选取抽奖项。 */
 public class LotteryUtils {
 
+    /** 提供抽奖项的权重和额度信息。 */
     @Data
     @Builder
     @NoArgsConstructor
@@ -32,6 +34,13 @@ public class LotteryUtils {
 
     }
 
+    /**
+     * 返回按权重和额度选中的抽奖项。
+     * @param <T> 元素类型
+     * @param elements 候选抽奖项
+     * @param quotaChecker 读取候选项剩余额度的函数
+     * @return 按权重和额度选中的抽奖项
+     */
     public static <T extends LotteryElement> T lottery(List<T> elements, Function<T, Long> quotaChecker) {
         // 1、打乱元素集合
         Collections.shuffle(elements);
@@ -49,6 +58,15 @@ public class LotteryUtils {
         return lottery(totalWeight, weightSection, elements, quotaChecker);
     }
 
+    /**
+     * 返回按权重和额度选中的抽奖项。
+     * @param <T> 元素类型
+     * @param totalWeight 全部候选项的权重之和
+     * @param weightSection 各候选项的权重区间
+     * @param elements 候选抽奖项
+     * @param quotaChecker 读取候选项剩余额度的函数
+     * @return 按权重和额度选中的抽奖项
+     */
     protected static <T extends LotteryElement> T lottery(float totalWeight, List<Float> weightSection, List<T> elements, Function<T, Long> quotaChecker) {
         // 1、获取总的概率区间中的随机数
         ThreadLocalRandom random = ThreadLocalRandom.current();

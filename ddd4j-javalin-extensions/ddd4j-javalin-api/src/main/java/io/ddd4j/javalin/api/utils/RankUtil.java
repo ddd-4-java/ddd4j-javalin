@@ -21,6 +21,8 @@ public class RankUtil {
      * @param type         分数相同时排名策略
      * @param keyExtractor 键提取器, 计算排名的字段
      * @return 排名后的列表
+     * @param <T> 数据类型
+     * @param <U> 排名比较键的类型
      */
     public static <T, U> List<RankModel<T>> rank(RankSortTypeEnum type, List<T> sortedList, Function<? super T, ? extends U>
             keyExtractor) {
@@ -35,6 +37,8 @@ public class RankUtil {
      * @param top          取前top名数据
      * @param keyExtractor 键提取器, 计算排名的字段
      * @return 排名后的列表
+     * @param <T> 数据类型
+     * @param <U> 排名比较键的类型
      */
     public static <T, U> List<RankModel<T>> rank(RankSortTypeEnum type, Integer top, List<T> sortedList, Function<? super T, ? extends U> keyExtractor) {
         switch (type) {
@@ -108,25 +112,47 @@ public class RankUtil {
          */
         private T data;
 
+        /**
+         * 返回当前名次。
+         * @return 当前名次
+         */
         public Integer getRank() {
             return rank;
         }
 
+        /**
+         * 设置名次。
+         * @param rank 名次
+         */
         public void setRank(Integer rank) {
             this.rank = rank;
         }
 
+        /**
+         * 返回业务数据。
+         * @return 业务数据
+         */
         public T getData() {
             return data;
         }
 
+        /**
+         * 设置参与排名的记录。
+         * @param data 参与排名的记录
+         */
         public void setData(T data) {
             this.data = data;
         }
 
+        /** 创建排名记录。 */
         public RankModel() {
         }
 
+        /**
+         * 按名次、参与排名的记录创建排名记录。
+         * @param rank 名次
+         * @param data 参与排名的记录
+         */
         public RankModel(Integer rank, T data) {
             this.rank = rank;
             this.data = data;

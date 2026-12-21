@@ -8,6 +8,7 @@ import lombok.experimental.Accessors;
 
 import java.util.Date;
 
+/** 数据层对象基类。 */
 @Data
 @Accessors(chain = true)
 @SuppressWarnings("serial")

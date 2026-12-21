@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Min;
 
 import java.time.LocalDateTime;
 
+/** 分页请求的共享参数。 */
 @Data
 @Accessors(chain = true)
 public abstract class AbstractPaginationDTO {

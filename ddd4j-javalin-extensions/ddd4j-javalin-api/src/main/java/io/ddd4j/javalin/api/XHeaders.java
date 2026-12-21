@@ -1,5 +1,6 @@
 package io.ddd4j.javalin.api;
 
+/** 约定客户端和服务端交换的扩展请求头。 */
 public class XHeaders {
 
     /**

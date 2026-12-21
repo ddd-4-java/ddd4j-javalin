@@ -9,6 +9,7 @@ import lombok.experimental.Accessors;
 
 import java.util.HashMap;
 
+/** 提供键值存取的基础映射。 */
 @Data
 @Accessors(chain = true)
 @SuppressWarnings("serial")

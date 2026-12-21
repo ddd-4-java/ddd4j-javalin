@@ -8,7 +8,11 @@
     "javalin.version",
     "ddd4j*.version"
   ],
-  "branches": {},
+  "branches": {
+    "master": {
+      "exclude_properties": ["mybatis-plus.version"]
+    }
+  },
   "fixed_properties": {},
   "fixed_dependencies": {
     "io.github.easy4j:easyexcel": "5.0.1",

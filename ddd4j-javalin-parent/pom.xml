@@ -18,7 +18,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- Release profile plugin versions (override parent for newer releases) -->
-        <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
+        <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
         <gpg.skip>true</gpg.skip>
         <!-- Default empty argLine so JaCoCo prepare-agent can inject its agent arg -->
         <argLine></argLine>

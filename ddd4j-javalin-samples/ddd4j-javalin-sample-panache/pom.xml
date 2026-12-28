@@ -7,7 +7,7 @@
     </parent>
     <artifactId>ddd4j-javalin-sample-panache</artifactId>
     <properties>
-        <quarkus.version>3.38.2</quarkus.version>
+        <quarkus.version>3.38.3</quarkus.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -15,7 +15,7 @@
                 <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-core</artifactId>
                 <!-- 本模块增强器与 Quarkus 3.38.2 平台要求相同的 ORM ABI。 -->
-                <version>7.4.5.Final</version>
+                <version>7.4.18.Final</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -44,12 +44,12 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-hibernate-orm-panache</artifactId>
-            <version>3.38.2</version>
+            <version>3.38.3</version>
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jdbc-mysql</artifactId>
-            <version>3.38.2</version>
+            <version>3.38.3</version>
         </dependency>
     </dependencies>
     <build>
